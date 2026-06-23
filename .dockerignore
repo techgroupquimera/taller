@@ -1,0 +1,41 @@
+# Dependencias y artefactos de build (se reinstalan/regeneran dentro de la imagen)
+node_modules
+.next
+out
+dist
+build
+
+# Control de versiones y metadatos
+.git
+.gitignore
+.gitattributes
+
+# Variables de entorno y secretos (se inyectan en runtime vía docker compose)
+.env
+.env.*
+!.env.example
+
+# Logs y temporales
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Editor / SO
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+
+# Pruebas y cobertura
+coverage
+.nyc_output
+
+# Docs y archivos no requeridos en runtime
+Dockerfile
+.dockerignore
+docker-compose.yml
+README.md
+DEPLOY.md
+docs

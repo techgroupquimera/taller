@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+/*
+  Taller — Sistema de gestión masónica (Oriente de Santa Cruz, Bolivia)
+  Design system: digno, sobrio, "templo". Azul medianoche + oro + pergamino.
+  Evita lo chillón: la masonería valora la discreción.
+*/
+
+:root {
+  /* Marca */
+  --midnight: #0b1437;
+  --midnight-700: #111c47;
+  --midnight-600: #1a2a5e;
+  --gold: #c8a951;
+  --gold-soft: #e3cf94;
+  --parchment: #f5f1e6;
+  --ink: #1a1c23;
+
+  /* Tokens semánticos */
+  --background: #f4f5f8;
+  --surface: #ffffff;
+  --surface-2: #f8f7f2;
+  --foreground: var(--ink);
+  --muted: #6b7280;
+  --border: #e4e2da;
+  --primary: var(--midnight);
+  --primary-foreground: #ffffff;
+  --accent: var(--gold);
+  --accent-foreground: #2a2208;
+  --success: #2f7d4f;
+  --warning: #b7791f;
+  --danger: #b42318;
+  --ring: #c8a95155;
+  --radius: 0.65rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-midnight: var(--midnight);
+  --color-midnight-600: var(--midnight-600);
+  --color-midnight-700: var(--midnight-700);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-parchment: var(--parchment);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --font-serif: var(--font-serif), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-sans), system-ui, -apple-system, sans-serif;
+}
+
+* {
+  border-color: var(--border);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-serif), Georgia, serif;
+}
+
+/* Utilidades de marca */
+.bg-templo {
+  background:
+    radial-gradient(1200px 600px at 50% -10%, var(--midnight-600), transparent 60%),
+    var(--midnight);
+}
+.text-gold { color: var(--gold); }
+.border-gold { border-color: var(--gold); }
+.card-elevated {
+  box-shadow: 0 1px 2px rgba(11, 20, 55, 0.06), 0 8px 24px -12px rgba(11, 20, 55, 0.12);
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #d3d0c6; border-radius: 8px; }

@@ -1,0 +1,47 @@
+# ─────────────────────────────────────────────────────────────
+# Taller — despliegue en VPS Contabo (Docker + Traefik)
+# Host: taller.quimeracloud.com  ·  TLS Let's Encrypt  ·  puerto interno 3000
+# La red "traefik" es EXTERNA (la crea Traefik). El servicio NO publica puertos
+# al host: todo el tráfico entra por Traefik (websecure / 443).
+# ─────────────────────────────────────────────────────────────
+
+services:
+  taller:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: taller:latest
+    container_name: taller
+    restart: unless-stopped
+    # Variables sensibles desde .env (junto a este compose en el VPS)
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+      NEXT_TELEMETRY_DISABLED: "1"
+    networks:
+      - traefik
+    expose:
+      - "3000"
+    labels:
+      - "traefik.enable=true"
+      # Router HTTPS
+      - "traefik.http.routers.taller.rule=Host(`taller.quimeracloud.com`)"
+      - "traefik.http.routers.taller.entrypoints=websecure"
+      - "traefik.http.routers.taller.tls=true"
+      - "traefik.http.routers.taller.tls.certresolver=letsencrypt"
+      # Servicio → puerto interno del contenedor
+      - "traefik.http.services.taller.loadbalancer.server.port=3000"
+      # Usa la red traefik para conectarse al backend
+      - "traefik.docker.network=traefik"
+      # Redirección HTTP → HTTPS (entrypoint "web" hacia "websecure")
+      - "traefik.http.routers.taller-http.rule=Host(`taller.quimeracloud.com`)"
+      - "traefik.http.routers.taller-http.entrypoints=web"
+      - "traefik.http.routers.taller-http.middlewares=taller-redirect-https"
+      - "traefik.http.middlewares.taller-redirect-https.redirectscheme.scheme=https"
+
+networks:
+  traefik:
+    external: true
