@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ScrollText, Sparkles, FileCheck2, FileClock } from "lucide-react";
+import { ScrollText, Sparkles, FileCheck2, FileClock, Lock } from "lucide-react";
 import { repo } from "@/lib/data/repo";
 import { puedeEscribir } from "@/lib/auth";
 import {
@@ -17,6 +17,8 @@ import {
   EmptyState,
 } from "@/components/ui";
 import { formatFechaHora } from "@/lib/format";
+import { visiblePorGrado, ocultosPorGrado } from "@/lib/grados";
+import { gradoUsuario } from "@/lib/grados-server";
 import {
   ESTADO_ACTA_LABEL,
   TIPO_TENIDA_LABEL,
@@ -28,16 +30,27 @@ import {
   calcularEstadisticasActas,
   ordenarActasPorFechaTenida,
   gradoAbrevSeguro,
+  gradoDeActa,
 } from "./logic";
 
 export default async function ActasPage() {
-  const [actas, tenidas, puede] = await Promise.all([
+  const [actasTodas, tenidas, puede, gradoMax] = await Promise.all([
     repo.list<Acta>("acta"),
     repo.list<Tenida>("tenida"),
     puedeEscribir("actas"),
+    gradoUsuario(),
   ]);
 
   const tenidaPorId = new Map(tenidas.map((t) => [t.id, t]));
+
+  // Acceso por grado: el acta lleva su grado desnormalizado; si faltase, se usa
+  // el grado de la tenida como respaldo para no filtrar de más.
+  const actasConGrado = actasTodas.map((a) => ({
+    ...a,
+    grado: gradoDeActa(a, tenidaPorId.get(a.tenida_id)),
+  }));
+  const actas = visiblePorGrado(actasConGrado, gradoMax);
+  const ocultas = ocultosPorGrado(actasConGrado, gradoMax);
 
   // Ordena por fecha de tenida descendente (lógica pura testeable).
   const filas = ordenarActasPorFechaTenida(actas, tenidas);
@@ -59,6 +72,19 @@ export default async function ActasPage() {
           </ButtonLink>
         )}
       </PageHeader>
+
+      {ocultas > 0 ? (
+        <div className="mb-6 flex items-start gap-2 rounded-[var(--radius)] border border-gold/30 bg-gold/10 p-3 text-sm text-midnight">
+          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+          <span>
+            {ocultas}{" "}
+            {ocultas === 1
+              ? "acta de grados superiores no es visible"
+              : "actas de grados superiores no son visibles"}{" "}
+            para su grado.
+          </span>
+        </div>
+      ) : null}
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard label="Actas registradas" value={total} icon={<ScrollText className="h-6 w-6" />} />
@@ -126,7 +152,9 @@ export default async function ActasPage() {
                       {t ? formatFechaHora(t.fecha) : "—"}
                     </TD>
                     <TD>
-                      <Badge tone="info">{t ? gradoAbrevSeguro(t.grado) : "—"}</Badge>
+                      <Badge tone="gold">
+                        {gradoAbrevSeguro(gradoDeActa(acta, t))}
+                      </Badge>
                     </TD>
                     <TD>
                       <Badge tone={TONO_ESTADO_ACTA[acta.estado]}>

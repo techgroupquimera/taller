@@ -10,7 +10,8 @@ import { redirect } from "next/navigation";
 import { repo } from "@/lib/data/repo";
 import { puedeEscribir, getProfile } from "@/lib/auth";
 import { generarBorradorActa } from "@/lib/ia/actas";
-import type { Acta, Tenida } from "@/lib/types";
+import { PREGUNTAS_INSPECTOR } from "@/lib/types";
+import type { Acta, Tenida, CuestionarioLiturgico } from "@/lib/types";
 
 export interface ActaActionState {
   ok: boolean;
@@ -52,6 +53,10 @@ export async function crearActa(_prev: ActaActionState, formData: FormData): Pro
     transcripcion: null,
     estado: "borrador",
     aprobada_por: null,
+    // Desnormaliza grado/cuerpo/taller de la tenida para el acceso por grado.
+    grado: tenida.grado,
+    cuerpo_id: tenida.cuerpo_id ?? null,
+    taller_id: tenida.taller_id ?? null,
   });
 
   revalidatePath("/actas");
@@ -168,5 +173,97 @@ export async function generarConIA(_prev: ActaActionState, formData: FormData): 
       (resultado.origen === "ia"
         ? "Borrador redactado con IA. Revíselo antes de guardar."
         : "Borrador de ejemplo generado."),
+  };
+}
+
+// ───────────── Cuestionario del Inspector Litúrgico ─────────────
+
+export interface CuestionarioActionState {
+  ok: boolean;
+  error?: string;
+  mensaje?: string;
+}
+
+/**
+ * Guarda (insert/update) el cuestionario del Inspector Litúrgico ligado a un
+ * acta y su tenida. Las respuestas llegan como JSON {pregunta: respuesta}.
+ * Se gatea con `puedeEscribir("actas")`. Se marca "completado" si hay alguna
+ * respuesta con contenido; en caso contrario queda "pendiente".
+ */
+export async function guardarCuestionario(
+  _prev: CuestionarioActionState,
+  formData: FormData
+): Promise<CuestionarioActionState> {
+  if (!(await puedeEscribir("actas"))) {
+    return { ok: false, error: "No tiene atribuciones para llenar el cuestionario." };
+  }
+
+  const parsed = z
+    .object({
+      acta_id: z.string().min(1),
+      respuestas: z.string().optional().default("{}"),
+      observaciones: z.string().max(4000).optional().default(""),
+    })
+    .safeParse({
+      acta_id: formData.get("acta_id"),
+      respuestas: formData.get("respuestas") ?? "{}",
+      observaciones: formData.get("observaciones") ?? "",
+    });
+
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
+  }
+
+  const acta = await repo.get<Acta>("acta", parsed.data.acta_id);
+  if (!acta) return { ok: false, error: "El acta no existe." };
+
+  // Normaliza el JSON de respuestas restringiéndolo a las preguntas conocidas.
+  let respuestas: Record<string, string> = {};
+  try {
+    const crudo = JSON.parse(parsed.data.respuestas) as Record<string, unknown>;
+    for (const pregunta of PREGUNTAS_INSPECTOR) {
+      const v = crudo[pregunta];
+      if (typeof v === "string" && v.trim()) respuestas[pregunta] = v.trim();
+    }
+  } catch {
+    respuestas = {};
+  }
+
+  const observaciones = parsed.data.observaciones.trim() || null;
+  const completado = Object.keys(respuestas).length > 0 || Boolean(observaciones);
+  const estado = completado ? "completado" : "pendiente";
+
+  const profile = await getProfile();
+
+  const existentes = await repo.list<CuestionarioLiturgico>("cuestionario_liturgico", {
+    acta_id: acta.id,
+  });
+  const previo = existentes[0];
+
+  if (previo) {
+    await repo.update<CuestionarioLiturgico>("cuestionario_liturgico", previo.id, {
+      respuestas,
+      observaciones,
+      estado,
+      inspector_id: profile?.miembro_id ?? previo.inspector_id ?? null,
+    });
+  } else {
+    await repo.insert<CuestionarioLiturgico>("cuestionario_liturgico", {
+      tenida_id: acta.tenida_id,
+      acta_id: acta.id,
+      inspector_id: profile?.miembro_id ?? null,
+      respuestas,
+      observaciones,
+      estado,
+    });
+  }
+
+  revalidatePath(`/actas/${acta.id}`);
+  return {
+    ok: true,
+    mensaje:
+      estado === "completado"
+        ? "Cuestionario del Inspector Litúrgico guardado."
+        : "Cuestionario guardado como pendiente.",
   };
 }

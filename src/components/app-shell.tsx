@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Users, CalendarDays, CalendarRange, ClipboardCheck, FileText,
   Coins, Wallet, ScrollText, Award, MessageCircle, Newspaper, BarChart3,
-  Settings, UserCircle, Menu, X, type LucideIcon,
+  Settings, UserCircle, Building2, TrendingUp, Menu, X, type LucideIcon,
 } from "lucide-react";
 import { NAV } from "@/lib/nav";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 const ICONS: Record<string, LucideIcon> = {
   LayoutDashboard, Users, CalendarDays, CalendarRange, ClipboardCheck, FileText,
   Coins, Wallet, ScrollText, Award, MessageCircle, Newspaper, BarChart3, Settings, UserCircle,
+  Building2, TrendingUp,
 };
 
 export function AppShell({

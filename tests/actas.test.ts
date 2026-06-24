@@ -55,9 +55,12 @@ describe("gradoNombre", () => {
     expect(gradoNombre(2)).toBe("Compañero");
     expect(gradoNombre(3)).toBe("Maestro");
   });
+  it("mapea grados del escocismo", () => {
+    expect(gradoNombre(18)).toBe("Soberano Príncipe Rosacruz");
+    expect(gradoNombre(33)).toBe("Soberano Gran Inspector General");
+  });
   it("grado fuera del mapa cae en '<n>°'", () => {
-    expect(gradoNombre(18)).toBe("18°");
-    expect(gradoNombre(33)).toBe("33°");
+    expect(gradoNombre(99)).toBe("99°");
   });
 });
 
@@ -67,8 +70,9 @@ describe("gradoAbrevSeguro", () => {
     expect(gradoAbrevSeguro(2)).toBe("Comp∴");
     expect(gradoAbrevSeguro(3)).toBe("M∴M∴");
   });
-  it("grado desconocido degrada a '<n>°'", () => {
-    expect(gradoAbrevSeguro(30)).toBe("30°");
+  it("abrevia el escocismo con romano y degrada fuera de rango", () => {
+    expect(gradoAbrevSeguro(30)).toBe("XXX°");
+    expect(gradoAbrevSeguro(99)).toBe("99°");
   });
 });
 

@@ -170,7 +170,10 @@ export function parsearOrdenDelDia(orden: string | null | undefined): string[] {
  * Función pura: no escribe en el repo; sólo arma los valores.
  */
 export function construirDuplicado(
-  origen: Pick<Tenida, "fecha" | "tipo" | "grado" | "lugar" | "orden_del_dia">,
+  origen: Pick<
+    Tenida,
+    "fecha" | "tipo" | "grado" | "lugar" | "orden_del_dia" | "cuerpo_id" | "taller_id"
+  >,
   ahora: Date = new Date()
 ): {
   fecha: string;
@@ -179,6 +182,8 @@ export function construirDuplicado(
   lugar: string | null;
   orden_del_dia: string | null;
   estado: EstadoTenida;
+  cuerpo_id: string | null;
+  taller_id: string | null;
 } {
   return {
     fecha: proximaFechaSemana(origen.fecha, ahora).toISOString(),
@@ -187,6 +192,8 @@ export function construirDuplicado(
     lugar: origen.lugar ?? null,
     orden_del_dia: origen.orden_del_dia ?? null,
     estado: "programada",
+    cuerpo_id: origen.cuerpo_id ?? null,
+    taller_id: origen.taller_id ?? null,
   };
 }
 

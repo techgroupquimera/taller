@@ -16,7 +16,11 @@ import type {
   Plancha,
   Acta,
   EstadoObolo,
+  Cuerpo,
+  MiembroTaller,
 } from "@/lib/types";
+import { GRADOS_ESCOCISMO } from "@/lib/grados";
+import { evaluarElegibilidad, type HistorialMiembro } from "@/lib/promocion";
 
 // ───────────────────────────── Periodos ─────────────────────────────
 
@@ -89,6 +93,135 @@ export function distribucionPorGrado(
     grado: g,
     count: miembros.filter((m) => m.grado === g).length,
   }));
+}
+
+/**
+ * Grados del escocismo que se muestran en el Tablero del Supremo Consejo
+ * (IV–XXXIII). Data-driven a partir de `GRADOS_ESCOCISMO` de `@/lib/grados`.
+ */
+export const GRADOS_TABLERO: readonly number[] = GRADOS_ESCOCISMO;
+
+/**
+ * Distribución de hermanos por los 8 cuerpos del Supremo Consejo.
+ *
+ * Cada miembro se imputa a un único cuerpo: el indicado por su `cuerpo_id`
+ * (cache de su cuerpo principal según el grado tope). Como respaldo, si el
+ * miembro no tiene `cuerpo_id` pero sí pertenencias a talleres, se usa el
+ * cuerpo del primer taller en el que esté activo. El conteo respeta el orden
+ * jerárquico ascendente de los cuerpos (campo `orden`).
+ */
+export function distribucionPorCuerpo(
+  miembros: Miembro[],
+  cuerpos: Cuerpo[],
+  talleres: { id: string; cuerpo_id: string }[] = [],
+  miembroTalleres: MiembroTaller[] = []
+): { cuerpo: Cuerpo; count: number }[] {
+  const cuerpoPorTaller = new Map(talleres.map((t) => [t.id, t.cuerpo_id]));
+  const cuerpoIds = new Set(cuerpos.map((c) => c.id));
+
+  function cuerpoDeMiembro(m: Miembro): string | null {
+    if (m.cuerpo_id && cuerpoIds.has(m.cuerpo_id)) return m.cuerpo_id;
+    const pertenencia = miembroTalleres.find(
+      (mt) => mt.miembro_id === m.id && mt.activo
+    );
+    if (pertenencia) {
+      const cid = cuerpoPorTaller.get(pertenencia.taller_id);
+      if (cid && cuerpoIds.has(cid)) return cid;
+    }
+    return null;
+  }
+
+  const conteo = new Map<string, number>();
+  for (const m of miembros) {
+    const cid = cuerpoDeMiembro(m);
+    if (cid) conteo.set(cid, (conteo.get(cid) ?? 0) + 1);
+  }
+
+  return [...cuerpos]
+    .sort((a, b) => a.orden - b.orden)
+    .map((c) => ({ cuerpo: c, count: conteo.get(c.id) ?? 0 }));
+}
+
+// ───────────────────────────── Promociones ─────────────────────────────
+
+/**
+ * Cuenta cuántos miembros activos son ELEGIBLES para su siguiente grado.
+ *
+ * Como en modo demo no existe aún un historial completo por hermano, se
+ * arma un `HistorialMiembro` APROXIMADO con los datos disponibles:
+ *  - `mesesEnGradoActual`: meses transcurridos desde `fecha_maestro` (la última
+ *    fecha de promoción registrada en el modelo simbólico) hasta `ref`.
+ *  - `asistenciasContadas`: tenidas a las que el hermano asistió como presente.
+ *  - `balaustradasContadas`: planchas de su autoría ya presentadas/aprobadas.
+ *  - `tieneOficialidad`: si tiene algún oficio activo registrado.
+ *
+ * Devuelve el total de elegibles y la lista de sus resultados, para enlazar a
+ * /promociones. La evaluación fina (cualitativa) la hace el módulo destino.
+ */
+export interface PromocionPendiente {
+  miembro: Miembro;
+  gradoSiguiente: number;
+}
+
+export function promocionesPendientes(args: {
+  miembros: Miembro[];
+  asistencias: Asistencia[];
+  planchas: Plancha[];
+  oficiosMiembroIds: Set<string>;
+  ref?: number;
+}): { total: number; elegibles: PromocionPendiente[] } {
+  const { miembros, asistencias, planchas, oficiosMiembroIds } = args;
+  const ref = args.ref ?? Date.now();
+
+  const presentesPorMiembro = new Map<string, number>();
+  for (const a of asistencias) {
+    if (!a.es_visitante && a.estado === "presente" && a.miembro_id) {
+      presentesPorMiembro.set(
+        a.miembro_id,
+        (presentesPorMiembro.get(a.miembro_id) ?? 0) + 1
+      );
+    }
+  }
+
+  const balaustradasPorAutor = new Map<string, number>();
+  for (const p of planchas) {
+    if (p.autor_id && p.estado !== "borrador") {
+      balaustradasPorAutor.set(
+        p.autor_id,
+        (balaustradasPorAutor.get(p.autor_id) ?? 0) + 1
+      );
+    }
+  }
+
+  const elegibles: PromocionPendiente[] = [];
+  for (const m of miembrosActivos(miembros)) {
+    const historial: HistorialMiembro = {
+      grado: m.grado,
+      mesesEnGradoActual: mesesDesde(m.fecha_maestro, ref),
+      asistenciasContadas: presentesPorMiembro.get(m.id) ?? 0,
+      balaustradasContadas: balaustradasPorAutor.get(m.id) ?? 0,
+      tieneOficialidad: oficiosMiembroIds.has(m.id),
+    };
+    const r = evaluarElegibilidad(historial);
+    if (r.elegible && r.gradoSiguiente !== null) {
+      elegibles.push({ miembro: m, gradoSiguiente: r.gradoSiguiente });
+    }
+  }
+
+  return { total: elegibles.length, elegibles };
+}
+
+/** Meses enteros transcurridos entre una fecha ISO y `ref` (0 si falta/futura). */
+export function mesesDesde(
+  desde: string | null | undefined,
+  ref: number = Date.now()
+): number {
+  if (!desde) return 0;
+  const d = new Date(desde);
+  if (Number.isNaN(d.getTime())) return 0;
+  const ms = ref - d.getTime();
+  if (ms <= 0) return 0;
+  return Math.floor(ms / (1000 * 60 * 60 * 24 * 30.4375));
 }
 
 // ───────────────────────────── Tenidas ─────────────────────────────

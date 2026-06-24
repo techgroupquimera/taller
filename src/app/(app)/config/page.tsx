@@ -4,17 +4,22 @@ import { getProfile, puedeEscribir } from "@/lib/auth";
 import { PageHeader, Card } from "@/components/ui";
 import {
   ROL_LABEL,
+  type CargoCuerpo,
+  type Cuerpo,
   type Logia,
   type Miembro,
   type Obolo,
   type Oficio,
   type Profile,
+  type Taller,
 } from "@/lib/types";
 import { LOGIA_ID } from "@/lib/data/seed";
 import { ConfigTabs } from "./config-tabs";
 import { LogiaForm } from "./logia-form";
 import { MiembrosRoles } from "./miembros-roles";
 import { CapitacionForm } from "./capitacion-form";
+import { CuerposForm } from "./cuerpos-form";
+import { CargosForm } from "./cargos-form";
 import {
   COLOR_POR_DEFECTO,
   conteoPorRol,
@@ -25,14 +30,18 @@ import {
 } from "./logic";
 
 export default async function ConfigPage() {
-  const [logia, miembros, obolos, oficios, profile, puede] = await Promise.all([
-    repo.get<Logia>("logia", LOGIA_ID),
-    repo.list<Miembro>("miembro"),
-    repo.list<Obolo>("obolo"),
-    repo.list<Oficio>("oficio"),
-    getProfile(),
-    puedeEscribir("config"),
-  ]);
+  const [logia, miembros, obolos, oficios, cuerpos, talleres, cargosCuerpo, profile, puede] =
+    await Promise.all([
+      repo.get<Logia>("logia", LOGIA_ID),
+      repo.list<Miembro>("miembro"),
+      repo.list<Obolo>("obolo"),
+      repo.list<Oficio>("oficio"),
+      repo.list<Cuerpo>("cuerpo"),
+      repo.list<Taller>("taller"),
+      repo.list<CargoCuerpo>("cargo_cuerpo"),
+      getProfile(),
+      puedeEscribir("config"),
+    ]);
 
   const logiaActual: Logia = logia ?? {
     id: LOGIA_ID,
@@ -73,6 +82,12 @@ export default async function ConfigPage() {
   const seccionCapitacion = (
     <CapitacionForm montoActual={montoCapitacion} miembros={ordenados} puede={puede} />
   );
+  const seccionCuerpos = (
+    <CuerposForm cuerpos={cuerpos} talleres={talleres} puede={puede} />
+  );
+  const seccionCargos = (
+    <CargosForm cuerpos={cuerpos} cargos={cargosCuerpo} puede={puede} />
+  );
 
   return (
     <>
@@ -103,7 +118,13 @@ export default async function ConfigPage() {
         </Card>
       )}
 
-      <ConfigTabs logia={seccionLogia} roles={seccionRoles} capitacion={seccionCapitacion} />
+      <ConfigTabs
+        logia={seccionLogia}
+        roles={seccionRoles}
+        capitacion={seccionCapitacion}
+        cuerpos={seccionCuerpos}
+        cargos={seccionCargos}
+      />
     </>
   );
 }

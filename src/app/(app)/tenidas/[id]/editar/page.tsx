@@ -8,7 +8,7 @@ import { PageHeader, ButtonLink, Card, CardContent } from "@/components/ui";
 import { repo } from "@/lib/data/repo";
 import { puedeEscribir } from "@/lib/auth";
 import { formatFechaHora } from "@/lib/format";
-import type { Tenida } from "@/lib/types";
+import type { Tenida, Cuerpo, Taller } from "@/lib/types";
 import { actualizarTenida } from "../../actions";
 import { TenidaForm } from "../../tenida-form";
 
@@ -23,7 +23,11 @@ export default async function EditarTenidaPage({
     redirect(`/tenidas/${id}`);
   }
 
-  const tenida = await repo.get<Tenida>("tenida", id);
+  const [tenida, cuerpos, talleres] = await Promise.all([
+    repo.get<Tenida>("tenida", id),
+    repo.list<Cuerpo>("cuerpo"),
+    repo.list<Taller>("taller"),
+  ]);
   if (!tenida) notFound();
 
   // Enlaza el id como primer argumento de la acción.
@@ -46,7 +50,13 @@ export default async function EditarTenidaPage({
 
       <Card className="max-w-3xl">
         <CardContent className="pt-5">
-          <TenidaForm action={accion} tenida={tenida} modo="editar" />
+          <TenidaForm
+            action={accion}
+            tenida={tenida}
+            modo="editar"
+            cuerpos={cuerpos}
+            talleres={talleres}
+          />
         </CardContent>
       </Card>
     </>

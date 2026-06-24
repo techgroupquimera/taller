@@ -21,9 +21,16 @@ export const NAV: NavSection[] = [
     ],
   },
   {
+    titulo: "Cuerpo Masónico",
+    items: [
+      { href: "/cuerpos", label: "Supremo Consejo", icon: "Building2" },
+      { href: "/cuadro", label: "Cuadro de HH∴", icon: "Users" },
+      { href: "/promociones", label: "Promociones", icon: "TrendingUp" },
+    ],
+  },
+  {
     titulo: "Secretaría",
     items: [
-      { href: "/cuadro", label: "Cuadro lógico", icon: "Users" },
       { href: "/tenidas", label: "Tenidas", icon: "CalendarDays" },
       { href: "/asistencias", label: "Asistencias", icon: "ClipboardCheck" },
       { href: "/actas", label: "Actas", icon: "FileText" },

@@ -54,8 +54,10 @@ describe("ESTADOS_PLANCHA / GRADOS_PLANCHA", () => {
       "archivada",
     ]);
   });
-  it("grados simbólicos 1..3", () => {
-    expect(GRADOS_PLANCHA).toEqual([1, 2, 3]);
+  it("incluye simbolismo 1..3 y los grados del escocismo con acta", () => {
+    expect(GRADOS_PLANCHA.slice(0, 3)).toEqual([1, 2, 3]);
+    expect(GRADOS_PLANCHA).toContain(18);
+    expect(GRADOS_PLANCHA).toContain(33);
   });
 });
 

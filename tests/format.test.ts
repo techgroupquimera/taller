@@ -187,10 +187,14 @@ describe("gradoLabel", () => {
     expect(gradoLabel(3)).toBe("Maestro");
   });
 
+  it("etiqueta los grados del escocismo IV–XXXIII", () => {
+    expect(gradoLabel(18)).toBe("Soberano Príncipe Rosacruz");
+    expect(gradoLabel(33)).toBe("Soberano Gran Inspector General");
+  });
+
   it("hace fallback a 'N°' fuera de rango conocido", () => {
-    expect(gradoLabel(18)).toBe("18°");
-    expect(gradoLabel(33)).toBe("33°");
     expect(gradoLabel(0)).toBe("0°");
+    expect(gradoLabel(99)).toBe("99°");
   });
 });
 
@@ -201,9 +205,14 @@ describe("gradoAbrev", () => {
     expect(gradoAbrev(3)).toBe("M∴M∴");
   });
 
+  it("abrevia el escocismo con numeral romano", () => {
+    expect(gradoAbrev(4)).toBe("IV°");
+    expect(gradoAbrev(30)).toBe("XXX°");
+  });
+
   it("hace fallback a 'N°' fuera de rango conocido", () => {
-    expect(gradoAbrev(4)).toBe("4°");
-    expect(gradoAbrev(30)).toBe("30°");
+    expect(gradoAbrev(0)).toBe("0°");
+    expect(gradoAbrev(99)).toBe("99°");
   });
 });
 

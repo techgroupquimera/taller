@@ -92,6 +92,62 @@ describe("seed — unicidad de ids", () => {
   });
 });
 
+describe("seed — escocismo (Supremo Consejo)", () => {
+  const cuerpoIds = new Set(seed.cuerpos.map((c) => c.id));
+  const tallerIds = new Set(seed.talleres.map((t) => t.id));
+
+  it("todo taller.cuerpo_id existe en cuerpos", () => {
+    for (const t of seed.talleres) {
+      expect(cuerpoIds, `taller ${t.id} → cuerpo ${t.cuerpo_id}`).toContain(t.cuerpo_id);
+    }
+  });
+
+  it("todo cargo_cuerpo.cuerpo_id existe en cuerpos", () => {
+    for (const c of seed.cargosCuerpo) {
+      expect(cuerpoIds, `cargo ${c.id} → cuerpo ${c.cuerpo_id}`).toContain(c.cuerpo_id);
+    }
+  });
+
+  it("miembro_taller referencia miembro y taller existentes", () => {
+    for (const mt of seed.miembroTalleres) {
+      expect(miembroIds, `mt ${mt.id} → miembro`).toContain(mt.miembro_id);
+      expect(tallerIds, `mt ${mt.id} → taller`).toContain(mt.taller_id);
+    }
+  });
+
+  it("toda colección hija de miembro referencia un miembro existente", () => {
+    const hijas = [
+      ...seed.fichas, ...seed.hijos, ...seed.estudios, ...seed.registrosSimbolismo,
+      ...seed.cargosSimbolismo, ...seed.registrosYork, ...seed.cargosYork,
+      ...seed.registrosEscocismo, ...seed.cargosEscocismo, ...seed.balaustradas,
+    ];
+    for (const fila of hijas) {
+      expect(miembroIds, `fila ${fila.id} → miembro ${fila.miembro_id}`).toContain(fila.miembro_id);
+    }
+  });
+
+  it("cuestionario referencia una tenida existente", () => {
+    for (const q of seed.cuestionarios) {
+      expect(tenidaIds, `cuestionario ${q.id} → tenida`).toContain(q.tenida_id);
+    }
+  });
+
+  it("todo miembro tiene código masónico único", () => {
+    const codigos = seed.miembros.map((m) => m.codigo_masonico).filter(Boolean) as string[];
+    expect(codigos.length).toBe(seed.miembros.length);
+    expect(duplicados(codigos)).toEqual([]);
+  });
+
+  it("ids únicos en colecciones del escocismo", () => {
+    expect(duplicados(seed.cuerpos.map((c) => c.id)), "cuerpos").toEqual([]);
+    expect(duplicados(seed.talleres.map((t) => t.id)), "talleres").toEqual([]);
+    expect(duplicados(seed.cargosCuerpo.map((c) => c.id)), "cargosCuerpo").toEqual([]);
+    expect(duplicados(seed.miembroTalleres.map((m) => m.id)), "miembroTalleres").toEqual([]);
+    expect(duplicados(seed.registrosEscocismo.map((r) => r.id)), "registrosEscocismo").toEqual([]);
+    expect(duplicados(seed.balaustradas.map((b) => b.id)), "balaustradas").toEqual([]);
+  });
+});
+
 describe("seed — invariantes de dominio", () => {
   it("todo óbolo tiene monto > 0", () => {
     for (const ob of seed.obolos) {

@@ -89,6 +89,18 @@ export function miembrosActivos(miembros: Miembro[]): Miembro[] {
     .sort((a, b) => b.grado - a.grado || a.apellidos.localeCompare(b.apellidos));
 }
 
+/**
+ * Convocables a una tenida: a una tenida de grado G pueden asistir los HH∴ de
+ * grado igual o superior (grado ≥ G). Regla del escocismo del Supremo Consejo.
+ * Recibe ya los activos (p.ej. de `miembrosActivos`) y el grado de la tenida.
+ */
+export function convocablesPorGrado(
+  activos: Miembro[],
+  gradoTenida: number
+): Miembro[] {
+  return activos.filter((m) => m.grado >= gradoTenida);
+}
+
 // ───────────────────────── Estado inicial del pase de lista ─────────────────────────
 
 /**

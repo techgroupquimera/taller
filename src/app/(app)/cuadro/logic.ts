@@ -12,6 +12,7 @@ import {
   GRADO_LABEL,
   type Miembro,
   type EstadoMiembro,
+  type Cuerpo,
 } from "@/lib/types";
 
 // ───────────────────────────── Tipos auxiliares ─────────────────────────────
@@ -27,8 +28,31 @@ export interface CriteriosCuadro {
   q?: string | null;
   grado?: number | null;
   estado?: EstadoMiembro | null;
+  /** Cuerpo del escocismo (id) por el que filtrar. null = todos. */
+  cuerpoId?: string | null;
   orden?: ColumnaOrden;
   dir?: DireccionOrden;
+}
+
+/**
+ * Grado mínimo y máximo válidos del escocismo (IV–XXXIII en numeración real,
+ * pero el campo `grado` del miembro guarda 1..33: simbolismo 1-3, escocismo 4-33).
+ * El filtro de grado del cuadro acepta cualquier grado de 1 a 33.
+ */
+export const GRADO_MIN = 1;
+export const GRADO_MAX = 33;
+
+/** ¿El texto es un grado válido (entero de 1 a 33) para el filtro del cuadro? */
+export function esGradoValido(valor: string | null | undefined): boolean {
+  if (valor == null) return false;
+  if (!/^\d{1,2}$/.test(valor)) return false;
+  const n = Number(valor);
+  return Number.isInteger(n) && n >= GRADO_MIN && n <= GRADO_MAX;
+}
+
+/** Parsea un grado del filtro; devuelve null si no es válido. */
+export function parseGradoFiltro(valor: string | null | undefined): number | null {
+  return esGradoValido(valor) ? Number(valor) : null;
 }
 
 /** Estados válidos de un hermano (mismo orden que el enum del dominio). */
@@ -105,14 +129,15 @@ export function coincideBusqueda(m: Miembro, q: string | null | undefined): bool
  */
 export function filtrarMiembros(
   miembros: Miembro[],
-  criterios: Pick<CriteriosCuadro, "q" | "grado" | "estado">,
+  criterios: Pick<CriteriosCuadro, "q" | "grado" | "estado" | "cuerpoId">,
 ): Miembro[] {
-  const { q, grado, estado } = criterios;
+  const { q, grado, estado, cuerpoId } = criterios;
   return miembros.filter(
     (m) =>
       coincideBusqueda(m, q) &&
       (grado != null ? m.grado === grado : true) &&
-      (estado ? m.estado === estado : true),
+      (estado ? m.estado === estado : true) &&
+      (cuerpoId ? m.cuerpo_id === cuerpoId : true),
   );
 }
 
@@ -265,6 +290,8 @@ export const CSV_HEADERS = [
   "Teléfono",
   "Correo",
   "Profesión",
+  "Código Masónico",
+  "Cuerpo",
 ] as const;
 
 /**
@@ -276,6 +303,7 @@ export function generarCSV(
   miembros: Miembro[],
   oficioPorMiembro?: Map<string, string>,
   ahora: Date = new Date(),
+  cuerpoPorId?: Map<string, string>,
 ): string {
   const lineas: string[] = [csvRow([...CSV_HEADERS])];
   for (const m of miembros) {
@@ -294,6 +322,8 @@ export function generarCSV(
         m.telefono ?? "",
         m.email ?? "",
         m.profesion ?? "",
+        m.codigo_masonico ?? "",
+        (m.cuerpo_id ? cuerpoPorId?.get(m.cuerpo_id) : "") ?? "",
       ]),
     );
   }
@@ -367,5 +397,19 @@ export function mapaOficiosActivos(
   for (const o of oficios) {
     if (o.activo) map.set(o.miembro_id, o.cargo);
   }
+  return map;
+}
+
+/** Etiqueta corta de un cuerpo: abreviatura si existe, si no el nombre. */
+export function nombreCuerpo(c: Pick<Cuerpo, "nombre" | "abreviatura">): string {
+  return (c.abreviatura?.trim() || c.nombre || "").trim();
+}
+
+/** Construye el mapa id→etiqueta corta de cada cuerpo del escocismo. */
+export function mapaCuerpos(
+  cuerpos: Pick<Cuerpo, "id" | "nombre" | "abreviatura">[],
+): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const c of cuerpos) map.set(c.id, nombreCuerpo(c));
   return map;
 }

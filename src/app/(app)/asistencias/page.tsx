@@ -32,6 +32,7 @@ import {
   ordenarTenidas,
   resolverTenidaSeleccionada,
   miembrosActivos,
+  convocablesPorGrado,
   inicialesPorMiembro,
   visitantesDeTenida,
   tenidasRealizadas,
@@ -83,6 +84,9 @@ export default async function AsistenciasPage({
   const ordenadas = ordenarTenidas(tenidas);
   const activos = miembrosActivos(miembros);
 
+  // Convocables a la tenida seleccionada: solo HH∴ de grado ≥ grado de la tenida.
+  const convocables = convocablesPorGrado(activos, seleccionada.grado);
+
   // Estado inicial del pase de lista para la tenida seleccionada.
   const iniciales = inicialesPorMiembro(todasAsistencias, seleccionada.id);
   const visitantesIniciales = visitantesDeTenida(todasAsistencias, seleccionada.id);
@@ -115,7 +119,7 @@ export default async function AsistenciasPage({
     return direccion === "asc" ? <ArrowUp size={13} /> : <ArrowDown size={13} />;
   };
 
-  const miembrosSlim = activos.map((m) => ({
+  const miembrosSlim = convocables.map((m) => ({
     id: m.id,
     nombres: m.nombres,
     apellidos: m.apellidos,
@@ -178,6 +182,12 @@ export default async function AsistenciasPage({
           icon={<ClipboardList size={32} />}
           title="No hay hermanos activos"
           description="Registre hermanos activos en el Cuadro Lógico para pasar lista."
+        />
+      ) : convocables.length === 0 ? (
+        <EmptyState
+          icon={<ClipboardList size={32} />}
+          title="Sin hermanos convocables a este grado"
+          description={`A una tenida de ${gradoAbrev(seleccionada.grado)} solo pueden asistir HH∴ de grado igual o superior. Ningún hermano activo cumple ese grado.`}
         />
       ) : (
         <PasarLista

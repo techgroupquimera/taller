@@ -21,6 +21,7 @@ import {
   ESTADO_MIEMBRO_LABEL,
   type Miembro,
   type Oficio,
+  type Cuerpo,
   type EstadoMiembro,
 } from "@/lib/types";
 import { gradoAbrev, nombreCompleto } from "@/lib/format";
@@ -31,6 +32,9 @@ import {
   procesarCuadro,
   resumenCuadro,
   mapaOficiosActivos,
+  mapaCuerpos,
+  nombreCuerpo,
+  parseGradoFiltro,
   antiguedadLabel,
   ESTADOS_MIEMBRO,
   type ColumnaOrden,
@@ -46,24 +50,29 @@ export default async function CuadroPage({
     q?: string;
     grado?: string;
     estado?: string;
+    cuerpo?: string;
     orden?: string;
     dir?: string;
   }>;
 }) {
-  const { q, grado, estado, orden, dir } = await searchParams;
+  const { q, grado, estado, cuerpo, orden, dir } = await searchParams;
 
-  const [miembros, oficios, escribir] = await Promise.all([
+  const [miembros, oficios, cuerpos, escribir] = await Promise.all([
     repo.list<Miembro>("miembro"),
     repo.list<Oficio>("oficio"),
+    repo.list<Cuerpo>("cuerpo"),
     puedeEscribir("cuadro"),
   ]);
 
   const oficioPorMiembro = mapaOficiosActivos(oficios);
+  const cuerpoPorId = mapaCuerpos(cuerpos);
+  const cuerposOrdenados = [...cuerpos].sort((a, b) => a.orden - b.orden);
 
-  const gradoFiltro = grado && /^[1-3]$/.test(grado) ? Number(grado) : null;
+  const gradoFiltro = parseGradoFiltro(grado);
   const estadoFiltro = ESTADOS_MIEMBRO.includes(estado as EstadoMiembro)
     ? (estado as EstadoMiembro)
     : null;
+  const cuerpoFiltro = cuerpo && cuerpoPorId.has(cuerpo) ? cuerpo : null;
   const ordenCol = COLUMNAS.includes(orden as ColumnaOrden)
     ? (orden as ColumnaOrden)
     : "grado";
@@ -71,7 +80,14 @@ export default async function CuadroPage({
 
   const filtrados = procesarCuadro(
     miembros,
-    { q, grado: gradoFiltro, estado: estadoFiltro, orden: ordenCol, dir: dirOrden },
+    {
+      q,
+      grado: gradoFiltro,
+      estado: estadoFiltro,
+      cuerpoId: cuerpoFiltro,
+      orden: ordenCol,
+      dir: dirOrden,
+    },
     oficioPorMiembro,
   );
 
@@ -102,7 +118,12 @@ export default async function CuadroPage({
           <p className="text-sm text-muted">
             {filtrados.length} {filtrados.length === 1 ? "hermano" : "hermanos"} en el listado
           </p>
-          <CuadroFiltros />
+          <CuadroFiltros
+            cuerpos={cuerposOrdenados.map((c) => ({
+              id: c.id,
+              etiqueta: nombreCuerpo(c),
+            }))}
+          />
         </div>
 
         {filtrados.length === 0 ? (
@@ -125,12 +146,14 @@ export default async function CuadroPage({
           <Table>
             <THead>
               <TR>
-                <TH className="pl-4">
+                <TH className="pl-4">Código Masónico</TH>
+                <TH>
                   <ColumnaOrdenable columna="nombre">Hermano</ColumnaOrdenable>
                 </TH>
                 <TH>
                   <ColumnaOrdenable columna="grado">Grado</ColumnaOrdenable>
                 </TH>
+                <TH>Cuerpo</TH>
                 <TH>
                   <ColumnaOrdenable columna="oficio">Oficio</ColumnaOrdenable>
                 </TH>
@@ -147,9 +170,22 @@ export default async function CuadroPage({
               {filtrados.map((m) => {
                 const cargo = oficioPorMiembro.get(m.id);
                 const nombre = nombreCompleto(m);
+                const cuerpoNombre = m.cuerpo_id ? cuerpoPorId.get(m.cuerpo_id) : null;
                 return (
                   <TR key={m.id}>
                     <TD className="pl-4">
+                      {m.codigo_masonico ? (
+                        <Link
+                          href={`/cuadro/${m.id}`}
+                          className="font-mono text-sm font-semibold tracking-tight text-gold hover:underline"
+                        >
+                          {m.codigo_masonico}
+                        </Link>
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
+                    </TD>
+                    <TD>
                       <Link href={`/cuadro/${m.id}`} className="flex items-center gap-3 group">
                         <Avatar nombre={nombre} src={m.foto_url} />
                         <div>
@@ -162,6 +198,13 @@ export default async function CuadroPage({
                     </TD>
                     <TD>
                       <span className="font-medium text-midnight">{gradoAbrev(m.grado)}</span>
+                    </TD>
+                    <TD>
+                      {cuerpoNombre ? (
+                        <span className="text-foreground">{cuerpoNombre}</span>
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
                     </TD>
                     <TD>
                       {cargo ? (

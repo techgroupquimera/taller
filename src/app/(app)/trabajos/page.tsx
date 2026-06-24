@@ -3,7 +3,7 @@
  * Server Component async: lee del repo, aplica filtros (searchParams) y
  * renderiza la agenda de presentaciones y el archivo en tabla.
  */
-import { ScrollText, FilePlus2, CalendarClock, CheckCircle2, FileStack, Search } from "lucide-react";
+import { ScrollText, FilePlus2, CalendarClock, CheckCircle2, FileStack, Search, Lock } from "lucide-react";
 import {
   PageHeader,
   ButtonLink,
@@ -21,11 +21,14 @@ import {
 import { repo } from "@/lib/data/repo";
 import { puedeEscribir } from "@/lib/auth";
 import { formatFecha, formatFechaHora, gradoAbrev, gradoLabel, nombreCompleto } from "@/lib/format";
+import { visiblePorGrado, ocultosPorGrado } from "@/lib/grados";
+import { gradoUsuario } from "@/lib/grados-server";
 import {
   ESTADO_PLANCHA_LABEL,
   type Plancha,
   type Miembro,
   type Tenida,
+  type Cuerpo,
   type EstadoPlancha,
 } from "@/lib/types";
 import { EstadoPlanchaBadge } from "./_ui";
@@ -58,15 +61,28 @@ export default async function TrabajosPage({
   searchParams: Promise<Filtros>;
 }) {
   const sp = await searchParams;
-  const [planchas, miembros, tenidas, escribir] = await Promise.all([
+  const [planchasTodas, miembros, tenidas, cuerpos, escribir, gradoMax] = await Promise.all([
     repo.list<Plancha>("plancha"),
     repo.list<Miembro>("miembro"),
     repo.list<Tenida>("tenida"),
+    repo.list<Cuerpo>("cuerpo"),
     puedeEscribir("trabajos"),
+    gradoUsuario(),
   ]);
+
+  // Acceso por grado: un HH∴ ve sólo planchas de grado ≤ su grado.
+  const planchas = visiblePorGrado(planchasTodas, gradoMax);
+  const ocultas = ocultosPorGrado(planchasTodas, gradoMax);
 
   const miembroById = new Map(miembros.map((m) => [m.id, m]));
   const tenidaById = new Map(tenidas.map((t) => [t.id, t]));
+  const cuerpoById = new Map(cuerpos.map((c) => [c.id, c]));
+
+  // Nombre corto del cuerpo de una plancha (si tiene cuerpo asignado).
+  const nombreCuerpo = (p: Plancha): string | null => {
+    const c = p.cuerpo_id ? cuerpoById.get(p.cuerpo_id) : null;
+    return c ? c.abreviatura ?? c.nombre : null;
+  };
 
   const autor = (p: Plancha) => {
     const m = p.autor_id ? miembroById.get(p.autor_id) : null;
@@ -119,6 +135,19 @@ export default async function TrabajosPage({
           </ButtonLink>
         ) : null}
       </PageHeader>
+
+      {ocultas > 0 ? (
+        <div className="mb-6 flex items-start gap-2 rounded-[var(--radius)] border border-gold/30 bg-gold/10 p-3 text-sm text-midnight">
+          <Lock className="mt-0.5 size-4 shrink-0 text-gold" />
+          <span>
+            {ocultas}{" "}
+            {ocultas === 1
+              ? "plancha de grados superiores no es visible"
+              : "planchas de grados superiores no son visibles"}{" "}
+            para su grado.
+          </span>
+        </div>
+      ) : null}
 
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard
@@ -201,7 +230,14 @@ export default async function TrabajosPage({
                         ) : null}
                       </TD>
                       <TD className="text-muted">{autor(p)}</TD>
-                      <TD className="text-center text-muted">{gradoAbrev(p.grado)}</TD>
+                      <TD className="text-center">
+                        <div className="flex flex-col items-center gap-1">
+                          <Badge tone="gold">{gradoAbrev(p.grado)}</Badge>
+                          {nombreCuerpo(p) ? (
+                            <span className="text-xs text-muted">{nombreCuerpo(p)}</span>
+                          ) : null}
+                        </div>
+                      </TD>
                       <TD className="text-muted">
                         {ten ? (
                           <a
@@ -372,7 +408,14 @@ export default async function TrabajosPage({
                       </a>
                     </TD>
                     <TD className="text-muted">{autor(p)}</TD>
-                    <TD className="text-center text-muted">{gradoAbrev(p.grado)}</TD>
+                    <TD className="text-center">
+                      <div className="flex flex-col items-center gap-1">
+                        <Badge tone="gold">{gradoAbrev(p.grado)}</Badge>
+                        {nombreCuerpo(p) ? (
+                          <span className="text-xs text-muted">{nombreCuerpo(p)}</span>
+                        ) : null}
+                      </div>
+                    </TD>
                     <TD className="text-muted">{p.tema ?? "—"}</TD>
                     <TD>
                       <EstadoPlanchaBadge estado={p.estado} />

@@ -4,7 +4,7 @@
  * Próximas (programadas) y Realizadas/Suspendidas, con conteo.
  * Server Component async: lee del repo y delega cálculos a ./logic.
  */
-import { CalendarDays, CalendarPlus, MapPin, Users, ShieldCheck } from "lucide-react";
+import { CalendarDays, CalendarPlus, MapPin, Users, ShieldCheck, Lock } from "lucide-react";
 import {
   PageHeader,
   ButtonLink,
@@ -22,6 +22,8 @@ import {
 import { repo } from "@/lib/data/repo";
 import { puedeEscribir } from "@/lib/auth";
 import { formatFechaHora, gradoAbrev } from "@/lib/format";
+import { visiblePorGrado, ocultosPorGrado } from "@/lib/grados";
+import { gradoUsuario } from "@/lib/grados-server";
 import type { Tenida, Asistencia } from "@/lib/types";
 import { EstadoBadge, TipoBadge } from "./_ui";
 import { TenidasFiltros } from "./tenidas-filtros";
@@ -84,7 +86,9 @@ function TablaTenidas({
               <TD>
                 <TipoBadge tipo={t.tipo} />
               </TD>
-              <TD className="text-center text-muted">{gradoAbrev(t.grado)}</TD>
+              <TD className="text-center">
+                <Badge tone="gold">{gradoAbrev(t.grado)}</Badge>
+              </TD>
               <TD className="text-muted">
                 {t.lugar ? (
                   <span className="inline-flex items-center gap-1">
@@ -122,11 +126,16 @@ export default async function TenidasPage({
 }) {
   const { tipo, grado, estado } = await searchParams;
 
-  const [tenidas, asistencias, escribir] = await Promise.all([
+  const [tenidasTodas, asistencias, escribir, gradoMax] = await Promise.all([
     repo.list<Tenida>("tenida"),
     repo.list<Asistencia>("asistencia"),
     puedeEscribir("tenidas"),
+    gradoUsuario(),
   ]);
+
+  // Acceso por grado: un HH∴ ve sólo tenidas de grado ≤ su grado.
+  const tenidas = visiblePorGrado(tenidasTodas, gradoMax);
+  const ocultas = ocultosPorGrado(tenidasTodas, gradoMax);
 
   // Conteos de asistencia por tenida (total presentes y sólo HH∴ para quórum).
   const conteoPresentes = conteoPresentesPorTenida(asistencias);
@@ -155,6 +164,19 @@ export default async function TenidasPage({
           </ButtonLink>
         ) : null}
       </PageHeader>
+
+      {ocultas > 0 ? (
+        <div className="mb-6 flex items-start gap-2 rounded-[var(--radius)] border border-gold/30 bg-gold/10 p-3 text-sm text-midnight">
+          <Lock className="mt-0.5 size-4 shrink-0 text-gold" />
+          <span>
+            {ocultas}{" "}
+            {ocultas === 1
+              ? "tenida de grados superiores no es visible"
+              : "tenidas de grados superiores no son visibles"}{" "}
+            para su grado.
+          </span>
+        </div>
+      ) : null}
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard

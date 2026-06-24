@@ -9,6 +9,7 @@ import {
   Briefcase,
   IdCard,
   CalendarDays,
+  FileText,
 } from "lucide-react";
 import { repo } from "@/lib/data/repo";
 import { puedeEscribir } from "@/lib/auth";
@@ -107,6 +108,10 @@ export default async function FichaMiembroPage({
         <ButtonLink href="/cuadro" variant="ghost">
           <ArrowLeft size={16} />
           Volver al cuadro
+        </ButtonLink>
+        <ButtonLink href={`/cuadro/${id}/hoja-de-vida`} variant="secondary">
+          <FileText size={16} />
+          Hoja de Vida
         </ButtonLink>
         {escribir ? (
           <ButtonLink href={`/cuadro/${id}/editar`} variant="secondary">

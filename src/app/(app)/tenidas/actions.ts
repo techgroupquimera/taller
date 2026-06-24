@@ -23,13 +23,21 @@ export interface TenidaFormState {
 const TIPOS = ["ordinaria", "extraordinaria", "blanca", "magna", "funebre", "aniversario"] as const;
 const ESTADOS = ["programada", "realizada", "suspendida"] as const;
 
+/** Texto opcional → null si viene vacío (para ids de cuerpo/taller). */
+const idOpcional = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v && v.length ? v : null));
+
 const tenidaSchema = z.object({
   fecha: z
     .string()
     .min(1, "Indique la fecha y hora de la tenida.")
     .refine((v) => !Number.isNaN(new Date(v).getTime()), "Fecha u hora no válida."),
   tipo: z.enum(TIPOS, { message: "Seleccione el tipo de tenida." }),
-  grado: z.coerce.number().int().min(1, "Grado no válido.").max(3, "Grado no válido."),
+  // Simbolismo (1–3) + escocismo (hasta XXXIII).
+  grado: z.coerce.number().int().min(1, "Grado no válido.").max(33, "Grado no válido."),
   lugar: z
     .string()
     .trim()
@@ -43,6 +51,8 @@ const tenidaSchema = z.object({
     .optional()
     .transform((v) => (v && v.length ? v : null)),
   estado: z.enum(ESTADOS, { message: "Estado no válido." }),
+  cuerpo_id: idOpcional,
+  taller_id: idOpcional,
 });
 
 function parse(formData: FormData) {
@@ -53,6 +63,8 @@ function parse(formData: FormData) {
     lugar: formData.get("lugar"),
     orden_del_dia: formData.get("orden_del_dia"),
     estado: formData.get("estado"),
+    cuerpo_id: formData.get("cuerpo_id"),
+    taller_id: formData.get("taller_id"),
   });
 }
 
@@ -87,6 +99,8 @@ export async function crearTenida(
     lugar: parsed.data.lugar,
     orden_del_dia: parsed.data.orden_del_dia,
     estado: parsed.data.estado,
+    cuerpo_id: parsed.data.cuerpo_id,
+    taller_id: parsed.data.taller_id,
   });
 
   revalidatePath("/tenidas");
@@ -125,6 +139,8 @@ export async function actualizarTenida(
     lugar: parsed.data.lugar,
     orden_del_dia: parsed.data.orden_del_dia,
     estado: parsed.data.estado,
+    cuerpo_id: parsed.data.cuerpo_id,
+    taller_id: parsed.data.taller_id,
   });
 
   revalidatePath("/tenidas");

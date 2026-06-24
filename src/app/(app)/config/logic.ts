@@ -10,11 +10,15 @@
  */
 import {
   ROL_LABEL,
+  type CargoCuerpo,
+  type Cuerpo,
   type Logia,
   type Miembro,
   type Obolo,
   type Rol,
+  type Taller,
 } from "@/lib/types";
+import { GRADOS_ESCOCISMO, gradoRomano } from "@/lib/grados";
 
 // ───────────────────────────── Constantes ─────────────────────────────
 
@@ -300,6 +304,106 @@ export function validarInvitacion(d: {
   }
   if (!d.rol || !ROLES.includes(d.rol as Rol)) {
     return { ok: false, error: "Rol inválido." };
+  }
+  return { ok: true };
+}
+
+// ───────────────────────────── Cuerpos y talleres ─────────────────────────────
+
+/** Grados válidos como tope de un cuerpo del escocismo. */
+export const GRADOS_TOPE: readonly number[] = GRADOS_ESCOCISMO;
+
+/** Etiqueta breve de un grado tope: "XIV°". */
+export function gradoTopeLabel(grado: number): string {
+  return `${gradoRomano(grado)}°`;
+}
+
+/** Nombre legible de un taller con su número: "Lealtad N° 1". */
+export function nombreTallerCompleto(taller: Pick<Taller, "nombre" | "numero">): string {
+  const num = taller.numero != null ? ` N° ${taller.numero}` : "";
+  return `${taller.nombre}${num}`.trim();
+}
+
+/** Ordena una COPIA de los cuerpos por su jerarquía (campo `orden` ascendente). */
+export function ordenarCuerpos(cuerpos: Cuerpo[]): Cuerpo[] {
+  return [...cuerpos].sort((a, b) => a.orden - b.orden || a.grado_tope - b.grado_tope);
+}
+
+/** Ordena una COPIA de talleres por número (los sin número al final) y nombre. */
+export function ordenarTalleres(talleres: Taller[]): Taller[] {
+  return [...talleres].sort((a, b) => {
+    const na = a.numero ?? Number.POSITIVE_INFINITY;
+    const nb = b.numero ?? Number.POSITIVE_INFINITY;
+    return na - nb || a.nombre.localeCompare(b.nombre, "es");
+  });
+}
+
+/** Talleres pertenecientes a un cuerpo dado, ya ordenados. */
+export function talleresDeCuerpo(talleres: Taller[], cuerpoId: string): Taller[] {
+  return ordenarTalleres(talleres.filter((t) => t.cuerpo_id === cuerpoId));
+}
+
+/** Ordena una COPIA de cargos por su campo `orden` ascendente. */
+export function ordenarCargos(cargos: CargoCuerpo[]): CargoCuerpo[] {
+  return [...cargos].sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, "es"));
+}
+
+/** Siguiente número de orden libre para un cargo nuevo del cuerpo. */
+export function siguienteOrdenCargo(cargos: Pick<CargoCuerpo, "orden">[]): number {
+  return cargos.reduce((max, c) => Math.max(max, c.orden), 0) + 1;
+}
+
+// ───────────────────────────── Validación cuerpos / talleres / cargos ─────────────────────────────
+
+/** Valida la edición de un cuerpo (nombre + grado tope). */
+export function validarCuerpo(d: {
+  nombre?: string | null;
+  grado_tope?: string | number | null;
+}): Validacion {
+  if (!d.nombre || d.nombre.trim().length < 2) {
+    return { ok: false, error: "El nombre del cuerpo es obligatorio." };
+  }
+  const g = Number(d.grado_tope);
+  if (d.grado_tope == null || d.grado_tope === "" || !Number.isInteger(g)) {
+    return { ok: false, error: "Seleccione un grado tope válido." };
+  }
+  if (!GRADOS_TOPE.includes(g)) {
+    return { ok: false, error: "El grado tope no corresponde al escocismo." };
+  }
+  return { ok: true };
+}
+
+/** Valida la creación o edición de un taller (nombre, número opcional, cuerpo). */
+export function validarTaller(d: {
+  nombre?: string | null;
+  numero?: string | number | null;
+  cuerpo_id?: string | null;
+}): Validacion {
+  if (!d.nombre || d.nombre.trim().length < 2) {
+    return { ok: false, error: "El nombre del taller es obligatorio." };
+  }
+  if (!d.cuerpo_id || !d.cuerpo_id.trim()) {
+    return { ok: false, error: "Seleccione el cuerpo al que pertenece." };
+  }
+  if (d.numero != null && d.numero !== "") {
+    const n = Number(d.numero);
+    if (!Number.isInteger(n) || n < 0) {
+      return { ok: false, error: "El número del taller debe ser un entero válido." };
+    }
+  }
+  return { ok: true };
+}
+
+/** Valida la creación de un cargo de cuerpo (nombre + cuerpo). */
+export function validarCargoCuerpo(d: {
+  nombre?: string | null;
+  cuerpo_id?: string | null;
+}): Validacion {
+  if (!d.cuerpo_id || !d.cuerpo_id.trim()) {
+    return { ok: false, error: "Seleccione el cuerpo." };
+  }
+  if (!d.nombre || d.nombre.trim().length < 2) {
+    return { ok: false, error: "El nombre del cargo es obligatorio." };
   }
   return { ok: true };
 }

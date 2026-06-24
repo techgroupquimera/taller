@@ -18,10 +18,13 @@ import {
   type Miembro,
   type Logia,
   type Oficio,
+  type CuestionarioLiturgico,
 } from "@/lib/types";
+import { gradoAbrev } from "@/lib/format";
 import { TONO_ESTADO_ACTA } from "../estado";
 import { ActaEditor } from "./ActaEditor";
-import { gradoNombre, gradoAbrevSeguro, renderPlantillaActa } from "../logic";
+import { CuestionarioInspector } from "../cuestionario-inspector";
+import { gradoNombre, renderPlantillaActa, gradoDeActa } from "../logic";
 
 export default async function ActaDetallePage({
   params,
@@ -33,13 +36,17 @@ export default async function ActaDetallePage({
   const acta = await repo.get<Acta>("acta", id);
   if (!acta) notFound();
 
-  const [tenida, puede, logias, oficios, miembros] = await Promise.all([
+  const [tenida, puede, logias, oficios, miembros, cuestionarios] = await Promise.all([
     repo.get<Tenida>("tenida", acta.tenida_id),
     puedeEscribir("actas"),
     repo.list<Logia>("logia"),
     repo.list<Oficio>("oficio", { activo: true }),
     repo.list<Miembro>("miembro"),
+    repo.list<CuestionarioLiturgico>("cuestionario_liturgico", { acta_id: acta.id }),
   ]);
+
+  const cuestionario = cuestionarios[0] ?? null;
+  const gradoActa = gradoDeActa(acta, tenida ?? undefined);
 
   let aprobador: Miembro | null = null;
   if (acta.aprobada_por) {
@@ -91,7 +98,9 @@ export default async function ActaDetallePage({
         }
       >
         <Badge tone={TONO_ESTADO_ACTA[acta.estado]}>{ESTADO_ACTA_LABEL[acta.estado]}</Badge>
-        {tenida ? <Badge tone="info">{gradoAbrevSeguro(tenida.grado)}</Badge> : null}
+        {gradoActa > 0 ? (
+          <Badge tone="gold">{gradoAbrev(gradoActa)}</Badge>
+        ) : null}
       </PageHeader>
 
       {tenida?.orden_del_dia ? (
@@ -129,6 +138,18 @@ export default async function ActaDetallePage({
               Tiene acceso de solo lectura a esta acta.
             </p>
           ) : null}
+        </CardContent>
+      </Card>
+
+      <Card className="mt-6">
+        <CardContent className="pt-5">
+          <CuestionarioInspector
+            actaId={acta.id}
+            respuestasIniciales={cuestionario?.respuestas ?? {}}
+            observacionesIniciales={cuestionario?.observaciones ?? ""}
+            estadoInicial={cuestionario?.estado ?? "pendiente"}
+            puedeEditar={puede}
+          />
         </CardContent>
       </Card>
     </>

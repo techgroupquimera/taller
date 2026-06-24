@@ -10,12 +10,24 @@ import { z } from "zod";
 import { repo } from "@/lib/data/repo";
 import { puedeEscribir } from "@/lib/auth";
 import { LOGIA_ID } from "@/lib/data/seed";
-import { ROL_LABEL, type Logia, type Rol } from "@/lib/types";
 import {
+  ROL_LABEL,
+  type CargoCuerpo,
+  type Cuerpo,
+  type Logia,
+  type Rol,
+  type Taller,
+} from "@/lib/types";
+import {
+  GRADOS_TOPE,
   PERIODICIDADES,
+  siguienteOrdenCargo,
   validarCapitacion,
+  validarCargoCuerpo,
+  validarCuerpo,
   validarInvitacion,
   validarLogia,
+  validarTaller,
 } from "./logic";
 
 export type FormState = { ok: boolean; error?: string; mensaje?: string };
@@ -215,4 +227,176 @@ export async function invitarHermano(_prev: FormState, formData: FormData): Prom
     ok: true,
     mensaje: `Invitación preparada para ${parsed.data.email} con el rol de ${ROL_LABEL[parsed.data.rol]}. En la demostración no se envía correo.`,
   };
+}
+
+/* ───────────────────────── Cuerpos ───────────────────────── */
+
+const cuerpoSchema = z.object({
+  cuerpo_id: z.string().min(1, "Cuerpo inválido."),
+  nombre: z.string().trim().min(2, "El nombre del cuerpo es obligatorio."),
+  grado_tope: z.coerce
+    .number()
+    .int()
+    .refine((g) => GRADOS_TOPE.includes(g), "El grado tope no corresponde al escocismo."),
+});
+
+/** Edita el nombre y el grado tope de un cuerpo del escocismo. */
+export async function actualizarCuerpo(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await puedeEscribir("config"))) {
+    return { ok: false, error: "No tiene atribuciones para modificar los cuerpos." };
+  }
+
+  const previa = validarCuerpo({
+    nombre: (formData.get("nombre") ?? "").toString(),
+    grado_tope: (formData.get("grado_tope") ?? "").toString(),
+  });
+  if (!previa.ok) return { ok: false, error: previa.error };
+
+  const parsed = cuerpoSchema.safeParse({
+    cuerpo_id: (formData.get("cuerpo_id") ?? "").toString(),
+    nombre: (formData.get("nombre") ?? "").toString(),
+    grado_tope: (formData.get("grado_tope") ?? "").toString(),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
+  }
+  const d = parsed.data;
+
+  const existente = await repo.get<Cuerpo>("cuerpo", d.cuerpo_id);
+  if (!existente) return { ok: false, error: "No se encontró el cuerpo." };
+
+  await repo.update<Cuerpo>("cuerpo", d.cuerpo_id, {
+    nombre: d.nombre,
+    grado_tope: d.grado_tope,
+  });
+
+  revalidatePath("/config");
+  return { ok: true, mensaje: `Cuerpo «${d.nombre}» actualizado.` };
+}
+
+/* ───────────────────────── Talleres ───────────────────────── */
+
+const tallerSchema = z.object({
+  taller_id: z.string().trim().nullable().optional(),
+  cuerpo_id: z.string().min(1, "Seleccione el cuerpo."),
+  nombre: z.string().trim().min(2, "El nombre del taller es obligatorio."),
+  numero: z.coerce.number().int().min(0, "El número debe ser válido.").nullable(),
+});
+
+/** Crea o edita un taller (nombre, número, cuerpo). */
+export async function guardarTaller(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await puedeEscribir("config"))) {
+    return { ok: false, error: "No tiene atribuciones para administrar los talleres." };
+  }
+
+  const numeroRaw = txt(formData.get("numero"));
+
+  const previa = validarTaller({
+    nombre: (formData.get("nombre") ?? "").toString(),
+    numero: numeroRaw,
+    cuerpo_id: (formData.get("cuerpo_id") ?? "").toString(),
+  });
+  if (!previa.ok) return { ok: false, error: previa.error };
+
+  const parsed = tallerSchema.safeParse({
+    taller_id: txt(formData.get("taller_id")),
+    cuerpo_id: (formData.get("cuerpo_id") ?? "").toString(),
+    nombre: (formData.get("nombre") ?? "").toString(),
+    numero: numeroRaw,
+  });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
+  }
+  const d = parsed.data;
+
+  const cuerpo = await repo.get<Cuerpo>("cuerpo", d.cuerpo_id);
+  if (!cuerpo) return { ok: false, error: "El cuerpo seleccionado no existe." };
+
+  if (d.taller_id) {
+    const existente = await repo.get<Taller>("taller", d.taller_id);
+    if (!existente) return { ok: false, error: "No se encontró el taller." };
+    await repo.update<Taller>("taller", d.taller_id, {
+      nombre: d.nombre,
+      numero: numeroRaw === null ? null : d.numero,
+      cuerpo_id: d.cuerpo_id,
+    });
+    revalidatePath("/config");
+    return { ok: true, mensaje: `Taller «${d.nombre}» actualizado.` };
+  }
+
+  await repo.insert<Taller>("taller", {
+    cuerpo_id: d.cuerpo_id,
+    nombre: d.nombre,
+    numero: numeroRaw === null ? null : d.numero,
+    oriente: "Santa Cruz",
+    activo: true,
+  });
+  revalidatePath("/config");
+  return { ok: true, mensaje: `Taller «${d.nombre}» creado.` };
+}
+
+/* ───────────────────────── Cargos por cuerpo ───────────────────────── */
+
+const cargoSchema = z.object({
+  cuerpo_id: z.string().min(1, "Seleccione el cuerpo."),
+  nombre: z.string().trim().min(2, "El nombre del cargo es obligatorio."),
+});
+
+/** Agrega un cargo a la oficialidad de un cuerpo. */
+export async function agregarCargoCuerpo(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await puedeEscribir("config"))) {
+    return { ok: false, error: "No tiene atribuciones para editar la oficialidad." };
+  }
+
+  const previa = validarCargoCuerpo({
+    nombre: (formData.get("nombre") ?? "").toString(),
+    cuerpo_id: (formData.get("cuerpo_id") ?? "").toString(),
+  });
+  if (!previa.ok) return { ok: false, error: previa.error };
+
+  const parsed = cargoSchema.safeParse({
+    cuerpo_id: (formData.get("cuerpo_id") ?? "").toString(),
+    nombre: (formData.get("nombre") ?? "").toString(),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
+  }
+  const d = parsed.data;
+
+  const cuerpo = await repo.get<Cuerpo>("cuerpo", d.cuerpo_id);
+  if (!cuerpo) return { ok: false, error: "El cuerpo seleccionado no existe." };
+
+  const existentes = await repo.list<CargoCuerpo>("cargo_cuerpo", { cuerpo_id: d.cuerpo_id });
+  await repo.insert<CargoCuerpo>("cargo_cuerpo", {
+    cuerpo_id: d.cuerpo_id,
+    nombre: d.nombre,
+    orden: siguienteOrdenCargo(existentes),
+  });
+
+  revalidatePath("/config");
+  return { ok: true, mensaje: `Cargo «${d.nombre}» agregado.` };
+}
+
+const quitarCargoSchema = z.object({ cargo_id: z.string().min(1, "Cargo inválido.") });
+
+/** Quita un cargo de la oficialidad de un cuerpo. */
+export async function quitarCargoCuerpo(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await puedeEscribir("config"))) {
+    return { ok: false, error: "No tiene atribuciones para editar la oficialidad." };
+  }
+
+  const parsed = quitarCargoSchema.safeParse({
+    cargo_id: (formData.get("cargo_id") ?? "").toString(),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
+  }
+
+  const existente = await repo.get<CargoCuerpo>("cargo_cuerpo", parsed.data.cargo_id);
+  if (!existente) return { ok: false, error: "No se encontró el cargo." };
+
+  await repo.remove("cargo_cuerpo", parsed.data.cargo_id);
+
+  revalidatePath("/config");
+  return { ok: true, mensaje: "Cargo quitado de la oficialidad." };
 }

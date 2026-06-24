@@ -8,6 +8,32 @@ Fecha de este estado: **7 de junio de 2026** — MVP **construido, compilado y v
 
 ---
 
+## 🆕 ACTUALIZACIÓN 24/06/2026 — RECONSTRUCCIÓN AL ESCOCISMO REAA (IV–XXXIII)
+
+A pedido del cliente real (**Supremo Consejo Masónico de Santa Cruz**), Taller pasó de ser
+solo simbólico (1°–3°) a tener como **núcleo el escocismo (grados IV–XXXIII)**. Base: el doc
+del cliente `docs/IMPLEMENTACION-CLIENTE.txt`. Trabajo en la rama **`escocismo`** (no en
+`master`/Vercel hasta tu aprobación).
+
+**Qué se agregó (todo verde: 943 tests, typecheck limpio, build OK):**
+- **Estructura del Supremo Consejo**: 8 cuerpos (Logia de Perfección IV-XIV → Supremo Consejo XXXIII) + 13 talleres. Pantalla nueva **/cuerpos**.
+- **Hoja de Vida completa** por hermano (7 secciones: personales, familia, contacto/trabajo, formación, simbolismo, Rito York, escocismo) en **/cuadro/[id]/hoja-de-vida** + **export a PDF**. Identificador = **Código Masónico** (ej. SCMSC-B 1109).
+- **Acceso por grado**: cada H∴ ve/asiste solo tenidas, actas y planchas de su grado o menor.
+- **/promociones**: motor de elegibilidad de grado (con las reglas del doc).
+- **Cuestionario del Inspector Litúrgico** tras cada tenida; cargos por cuerpo; actas por grado.
+- Demo cargado con el Supremo Consejo y el H∴ **Oscar Franco (SCMSC-B 1109)** con su hoja de vida real completa.
+- Base de datos real: migración **`supabase/migrations/0002_escocismo.sql`** + `seed.sql` actualizado (con `current_grado()` y RLS de acceso por grado).
+
+**⏳ PENDIENTE DEL CLIENTE (no bloquea el demo):** confirmar/afinar la **tabla completa de
+requisitos de promoción para los grados altos (19°–33°)**. El doc trae las reglas en una matriz
+comprimida; las cargué lo más fiel posible, pero las cifras exactas de antigüedad/asistencias
+conviene validarlas con el Supremo Consejo. Mientras tanto el motor funciona con lo cargado.
+
+**Para publicar:** revisás el demo (`npm run dev`) → si lo aprobás, hago merge de `escocismo`
+a `master` y Vercel publica solo.
+
+---
+
 ## 0. RETOMÁ ACÁ (cuando vuelvas otro día)
 
 **Qué es:** *Taller*, sistema de gestión masónica (REAA simbólico 1°–3°). Producto Quimera, MVP

@@ -22,6 +22,6 @@ export const APP = {
   pais: "Bolivia",
   moneda: "BOB",
   monedaSimbolo: "Bs",
-  // Logia piloto por defecto (se sobreescribe con datos reales en Supabase).
-  logiaSlugDemo: "luz-del-oriente",
+  // Cuerpo raíz por defecto (se sobreescribe con datos reales en Supabase).
+  logiaSlugDemo: "supremo-consejo-scz",
 } as const;

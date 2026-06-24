@@ -31,6 +31,17 @@ export function gradoAbrevSeguro(grado: number): string {
   return GRADO_ABREV[grado] ?? `${grado}°`;
 }
 
+/**
+ * Grado efectivo de un acta para el control de acceso por grado: usa el grado
+ * desnormalizado del acta y, si no estuviera, el de su tenida. 0 si no hay dato.
+ */
+export function gradoDeActa(
+  acta: Pick<Acta, "grado">,
+  tenida?: Pick<Tenida, "grado">
+): number {
+  return acta.grado ?? tenida?.grado ?? 0;
+}
+
 /** Etiqueta del tipo de tenida tolerante a valores desconocidos. */
 export function tipoTenidaNombre(tipo: Tenida["tipo"]): string {
   return TIPO_TENIDA_LABEL[tipo] ?? tipo;

@@ -101,12 +101,14 @@ describe("etiquetas seguras", () => {
   it("gradoNombreSeguro conocido y fuera de mapa", () => {
     expect(gradoNombreSeguro(1)).toBe("Aprendiz");
     expect(gradoNombreSeguro(3)).toBe("Maestro");
-    expect(gradoNombreSeguro(18)).toBe("18°");
+    expect(gradoNombreSeguro(18)).toBe("Soberano Príncipe Rosacruz");
+    expect(gradoNombreSeguro(99)).toBe("99°");
   });
 
   it("gradoAbrevSeguro conocido y fuera de mapa", () => {
     expect(gradoAbrevSeguro(3)).toBe("M∴M∴");
-    expect(gradoAbrevSeguro(30)).toBe("30°");
+    expect(gradoAbrevSeguro(30)).toBe("XXX°");
+    expect(gradoAbrevSeguro(99)).toBe("99°");
   });
 
   it("nombreCompletoMiembro recorta espacios", () => {

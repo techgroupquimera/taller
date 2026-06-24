@@ -23,7 +23,6 @@ import {
   formatFecha,
   formatFechaHora,
   formatPeriodo,
-  gradoLabel,
   gradoAbrev,
   nombreCompleto,
 } from "@/lib/format";
@@ -37,7 +36,13 @@ import {
   type Movimiento,
   type Plancha,
   type Acta,
+  type Cuerpo,
+  type Taller,
+  type MiembroTaller,
+  type Oficio,
 } from "@/lib/types";
+import { gradoUsuario } from "@/lib/grados-server";
+import { visiblePorGrado, ocultosPorGrado, gradoCompleto } from "@/lib/grados";
 import {
   Users,
   CalendarClock,
@@ -52,6 +57,8 @@ import {
   BellRing,
   CircleCheck,
   TrendingUp,
+  Building2,
+  Award,
 } from "lucide-react";
 import {
   periodoActual,
@@ -60,6 +67,9 @@ import {
   miembrosActivos,
   totalCuadro as calcTotalCuadro,
   distribucionPorGrado,
+  distribucionPorCuerpo,
+  promocionesPendientes,
+  GRADOS_TABLERO,
   proximaTenida,
   parseOrdenDelDia,
   tendenciaAsistencia,
@@ -80,16 +90,33 @@ export default async function DashboardPage({
   searchParams: Promise<{ periodo?: string | string[] }>;
 }) {
   // ── Carga de datos (solo lectura, vía repo) ──────────────────────────────
-  const [miembros, tenidas, asistencias, obolos, movimientos, planchas, actas] =
-    await Promise.all([
-      repo.list<Miembro>("miembro"),
-      repo.list<Tenida>("tenida"),
-      repo.list<Asistencia>("asistencia"),
-      repo.list<Obolo>("obolo"),
-      repo.list<Movimiento>("movimiento"),
-      repo.list<Plancha>("plancha"),
-      repo.list<Acta>("acta"),
-    ]);
+  const [
+    miembros,
+    tenidas,
+    asistencias,
+    obolos,
+    movimientos,
+    planchas,
+    actas,
+    cuerpos,
+    talleres,
+    miembroTalleres,
+    oficios,
+    gradoMax,
+  ] = await Promise.all([
+    repo.list<Miembro>("miembro"),
+    repo.list<Tenida>("tenida"),
+    repo.list<Asistencia>("asistencia"),
+    repo.list<Obolo>("obolo"),
+    repo.list<Movimiento>("movimiento"),
+    repo.list<Plancha>("plancha"),
+    repo.list<Acta>("acta"),
+    repo.list<Cuerpo>("cuerpo"),
+    repo.list<Taller>("taller"),
+    repo.list<MiembroTaller>("miembro_taller"),
+    repo.list<Oficio>("oficio"),
+    gradoUsuario(),
+  ]);
 
   // ── Periodo (vía searchParams ?periodo=AAAA-MM) ──────────────────────────
   const { periodo: periodoRaw } = await searchParams;
@@ -125,12 +152,39 @@ export default async function DashboardPage({
     pctCobranza: ob.pctCobranza,
   });
 
-  const proxima = proximaTenida(tenidas);
+  // Próxima tenida visible para el grado del usuario (regla de acceso por grado)
+  const tenidasVisibles = visiblePorGrado(tenidas, gradoMax);
+  const tenidasOcultas = ocultosPorGrado(tenidas, gradoMax);
+  const proxima = proximaTenida(tenidasVisibles);
   const ordenDelDia = parseOrdenDelDia(proxima?.orden_del_dia);
 
   const moraConHermano = morosos(obolos, miembros, periodo, 5);
-  const distribucion = distribucionPorGrado(activos);
+
+  // Distribución por grado del escocismo (IV–XXXIII), sólo grados con presencia
+  const distribucion = distribucionPorGrado(activos, [...GRADOS_TABLERO]).filter(
+    (d) => d.count > 0
+  );
   const maxGrado = Math.max(1, ...distribucion.map((d) => d.count));
+
+  // Distribución por los 8 cuerpos del Supremo Consejo
+  const porCuerpo = distribucionPorCuerpo(
+    activos,
+    cuerpos,
+    talleres,
+    miembroTalleres
+  );
+  const maxCuerpo = Math.max(1, ...porCuerpo.map((c) => c.count));
+
+  // Promociones pendientes (elegibles para su siguiente grado)
+  const oficiosMiembroIds = new Set(
+    oficios.filter((o) => o.activo).map((o) => o.miembro_id)
+  );
+  const promociones = promocionesPendientes({
+    miembros,
+    asistencias,
+    planchas,
+    oficiosMiembroIds,
+  });
 
   const alertas = construirAlertas({ obolos, planchas, tenidas, actas, periodo });
 
@@ -247,6 +301,22 @@ export default async function DashboardPage({
           hint="Tronco de la Viuda"
           icon={<HeartHandshake size={22} />}
         />
+        <a
+          href="/promociones"
+          className="block rounded-[var(--radius)] transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
+        >
+          <StatCard
+            label="Promociones pendientes"
+            value={promociones.total}
+            tone={promociones.total > 0 ? "gold" : "neutral"}
+            hint={
+              promociones.total > 0
+                ? "HH∴ elegibles para su siguiente grado · ver detalle"
+                : "Ningún hermano elegible por ahora"
+            }
+            icon={<Award size={22} />}
+          />
+        </a>
       </div>
 
       {/* Índice de salud + Mini-tendencia de asistencia */}
@@ -364,8 +434,47 @@ export default async function DashboardPage({
         </Card>
       </div>
 
-      {/* Distribución por grado */}
-      <div className="mt-4 grid grid-cols-1 gap-4">
+      {/* Miembros por cuerpo + Distribución por grado */}
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* Miembros por cuerpo (los 8 cuerpos del Supremo Consejo) */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Building2 size={18} className="text-gold" />
+              <CardTitle>Miembros por cuerpo</CardTitle>
+            </div>
+            <CardDescription>
+              Los 8 cuerpos del Supremo Consejo · {activos.length} HH∴ activos
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {porCuerpo.map(({ cuerpo, count }) => (
+                <div key={cuerpo.id}>
+                  <div className="mb-1 flex items-center justify-between gap-3 text-sm">
+                    <span className="min-w-0 truncate font-medium text-foreground">
+                      {cuerpo.abreviatura ?? cuerpo.nombre}{" "}
+                      <span className="text-muted">
+                        · {gradoAbrev(cuerpo.grado_tope)}
+                      </span>
+                    </span>
+                    <span className="shrink-0 tabular-nums text-muted">
+                      {count} {count === 1 ? "hermano" : "hermanos"}
+                    </span>
+                  </div>
+                  <div className="h-3 w-full overflow-hidden rounded-full bg-black/5">
+                    <div
+                      className="h-full rounded-full bg-gold"
+                      style={{ width: `${(count / maxCuerpo) * 100}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Distribución por grado (IV–XXXIII) */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -373,31 +482,39 @@ export default async function DashboardPage({
               <CardTitle>Distribución de HH∴ por grado</CardTitle>
             </div>
             <CardDescription>
-              Sobre {activos.length} hermanos activos del Taller
+              Grados del escocismo (IV–XXXIII) · {activos.length} HH∴ activos
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {distribucion.map((d) => (
-                <div key={d.grado}>
-                  <div className="mb-1 flex items-center justify-between text-sm">
-                    <span className="font-medium text-foreground">
-                      {gradoAbrev(d.grado)}{" "}
-                      <span className="text-muted">· {GRADO_LABEL[d.grado]}</span>
-                    </span>
-                    <span className="tabular-nums text-muted">
-                      {d.count} {d.count === 1 ? "hermano" : "hermanos"}
-                    </span>
+            {distribucion.length > 0 ? (
+              <div className="space-y-4">
+                {distribucion.map((d) => (
+                  <div key={d.grado}>
+                    <div className="mb-1 flex items-center justify-between gap-3 text-sm">
+                      <span className="min-w-0 truncate font-medium text-foreground">
+                        {gradoAbrev(d.grado)}{" "}
+                        <span className="text-muted">· {GRADO_LABEL[d.grado]}</span>
+                      </span>
+                      <span className="shrink-0 tabular-nums text-muted">
+                        {d.count} {d.count === 1 ? "hermano" : "hermanos"}
+                      </span>
+                    </div>
+                    <div className="h-3 w-full overflow-hidden rounded-full bg-black/5">
+                      <div
+                        className="h-full rounded-full bg-midnight"
+                        style={{ width: `${(d.count / maxGrado) * 100}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="h-3 w-full overflow-hidden rounded-full bg-black/5">
-                    <div
-                      className="h-full rounded-full bg-midnight"
-                      style={{ width: `${(d.count / maxGrado) * 100}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                icon={<Users size={28} />}
+                title="Sin hermanos por grado"
+                description="La distribución aparecerá cuando se registren hermanos activos en los grados del escocismo."
+              />
+            )}
           </CardContent>
         </Card>
       </div>
@@ -410,14 +527,16 @@ export default async function DashboardPage({
               <CalendarClock size={18} className="text-gold" />
               <CardTitle>Próxima tenida</CardTitle>
             </div>
-            <CardDescription>Sesión programada más cercana</CardDescription>
+            <CardDescription>
+              Sesión programada más cercana visible para tu grado
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {proxima ? (
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="gold">{TIPO_TENIDA_LABEL[proxima.tipo]}</Badge>
-                  <Badge tone="info">{gradoLabel(proxima.grado)}</Badge>
+                  <Badge tone="info">{gradoCompleto(proxima.grado)}</Badge>
                   {proxima.lugar ? (
                     <span className="text-xs text-muted">{proxima.lugar}</span>
                   ) : null}
@@ -439,6 +558,14 @@ export default async function DashboardPage({
                       ))}
                     </ul>
                   </div>
+                ) : null}
+                {tenidasOcultas > 0 ? (
+                  <p className="mt-4 text-xs text-muted">
+                    {tenidasOcultas}{" "}
+                    {tenidasOcultas === 1
+                      ? "tenida de grado superior no es visible para tu grado."
+                      : "tenidas de grados superiores no son visibles para tu grado."}
+                  </p>
                 ) : null}
                 <div className="mt-5">
                   <ButtonLink href="/tenidas" variant="outline" size="sm">

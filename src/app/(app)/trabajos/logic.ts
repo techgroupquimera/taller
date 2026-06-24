@@ -9,6 +9,7 @@
  */
 import {
   ESTADO_PLANCHA_LABEL,
+  GRADOS_CON_ACTA,
   type Plancha,
   type EstadoPlancha,
 } from "@/lib/types";
@@ -21,8 +22,11 @@ export const ESTADOS_PLANCHA: EstadoPlancha[] = [
   "archivada",
 ];
 
-/** Grados simbólicos disponibles para planchas (1=Apr, 2=Comp, 3=Maestro). */
-export const GRADOS_PLANCHA = [1, 2, 3];
+/**
+ * Grados disponibles para planchas: simbolismo (1=Apr, 2=Comp, 3=Maestro) +
+ * grados del escocismo con acta (IV–XXXIII).
+ */
+export const GRADOS_PLANCHA: number[] = [1, 2, 3, ...GRADOS_CON_ACTA];
 
 // ───────────────────────────── Filtros ─────────────────────────────
 
