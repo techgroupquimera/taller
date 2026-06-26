@@ -74,8 +74,8 @@ export default async function ContactoPage() {
         {/* Columna de datos */}
         <aside className="space-y-6">
           <div>
-            <h2 className="font-serif text-2xl font-semibold text-white">
-              Resp∴ Log∴ {nombre}
+            <h2 className="font-display text-2xl font-semibold text-white">
+              {nombre}
               {numero ? ` N° ${numero}` : ""}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-white/65">

@@ -94,14 +94,14 @@ export default async function NosotrosPage() {
           <p className="mb-3 text-xs uppercase tracking-[0.3em] text-gold/80">
             Quiénes somos
           </p>
-          <h1 className="font-serif text-4xl font-semibold text-white sm:text-5xl">
-            Nuestra Respetable Logia
+          <h1 className="font-display text-4xl font-bold text-white sm:text-5xl">
+            Nuestra Orden
           </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-white/70">
-            La Resp∴ Log∴ {nombre}
+          <p className="mx-auto mt-5 max-w-2xl text-lg text-white/70">
+            El {nombre}
             {numero ? ` N° ${numero}` : ""} trabaja en el Oriente de {oriente} bajo
-            el Rito Escocés Antiguo y Aceptado, dedicada al estudio, la virtud y la
-            fraternidad.
+            el Rito Escocés Antiguo y Aceptado, custodiando los grados IV al XXXIII,
+            dedicado al estudio, la virtud y la fraternidad.
           </p>
         </div>
       </header>
@@ -172,8 +172,8 @@ export default async function NosotrosPage() {
         </h2>
         <div className="mt-6 space-y-4 text-white/75">
           <p className="leading-relaxed">
-            La Resp∴ Log∴ {nombre}
-            {numero ? ` N° ${numero}` : ""} fue levantada
+            El {nombre}
+            {numero ? ` N° ${numero}` : ""} fue erigido
             {fundacion ? ` el ${formatFecha(fundacion)}` : ""} en el Oriente de
             {" "}
             {oriente}, congregando a un grupo de Hermanos animados por el deseo de

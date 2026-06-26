@@ -17,10 +17,10 @@ export default async function PublicLayout({
   children: React.ReactNode;
 }) {
   const logia = await repo.get<Logia>("logia", LOGIA_ID);
-  const nombre = logia?.nombre ?? "Luz del Oriente";
+  const nombre = logia?.nombre ?? "Supremo Consejo Masónico de Santa Cruz";
   const numero = logia?.numero ?? null;
   const oriente = logia?.oriente ?? "Santa Cruz de la Sierra";
-  const lema = logia?.lema ?? "Ciencia, Justicia, Trabajo";
+  const lema = logia?.lema ?? "Ordo Ab Chao";
   const potencia = logia?.potencia ?? null;
   const anio = new Date().getFullYear();
 
@@ -34,8 +34,8 @@ export default async function PublicLayout({
               ⟁
             </span>
             <span className="leading-tight">
-              <span className="block font-serif text-base font-semibold text-white">
-                Resp∴ Log∴ {nombre}
+              <span className="block font-display text-base font-semibold text-white">
+                {nombre}
                 {numero ? ` N° ${numero}` : ""}
               </span>
               <span className="block text-[0.7rem] uppercase tracking-[0.2em] text-gold/70">
@@ -58,15 +58,15 @@ export default async function PublicLayout({
               <span className="flex size-9 items-center justify-center rounded-lg border border-gold/40 text-lg text-gold">
                 ⟁
               </span>
-              <span className="font-serif text-lg text-gold">
-                Resp∴ Log∴ {nombre}
+              <span className="font-display text-lg text-gold">
+                {nombre}
                 {numero ? ` N° ${numero}` : ""}
               </span>
             </div>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/55">
-              Orden iniciática dedicada al estudio, la fraternidad y la
-              beneficencia, bajo el Rito Escocés Antiguo y Aceptado en el Oriente
-              de {oriente}.
+              Custodio del Rito Escocés Antiguo y Aceptado en Bolivia, de los
+              grados IV al XXXIII, dedicado al estudio, la fraternidad y la
+              beneficencia en el Oriente de {oriente}.
             </p>
             <p className="mt-4 font-serif italic text-gold-soft">«{lema}»</p>
           </div>
@@ -121,7 +121,7 @@ export default async function PublicLayout({
         <div className="border-t border-white/10">
           <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-6 py-5 text-center text-xs text-white/40 sm:flex-row sm:text-left">
             <p>
-              © {anio} Resp∴ Log∴ {nombre}
+              © {anio} {nombre}
               {numero ? ` N° ${numero}` : ""}
               {potencia ? ` · ${potencia}` : ""}
             </p>

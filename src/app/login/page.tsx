@@ -49,8 +49,8 @@ export default async function LoginPage({
           <p className="mb-2 text-[0.7rem] uppercase tracking-[0.35em] text-gold/80">
             Oriente de Santa Cruz de la Sierra
           </p>
-          <h1 className="font-serif text-3xl font-semibold text-white">
-            Acceso al Taller
+          <h1 className="font-display text-3xl font-bold text-white">
+            Acceso de los Hermanos
           </h1>
           <p className="mt-2 text-sm text-white/55">
             {DEMO_MODE
@@ -90,7 +90,7 @@ export default async function LoginPage({
             href="/"
             className="underline-offset-4 transition-colors hover:text-gold hover:underline"
           >
-            Volver a la cara pública de la Logia
+            Volver a la cara pública del Consejo
           </Link>
         </div>
       </div>
