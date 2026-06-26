@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Cormorant_Garamond } from "next/font/google";
+import { Inter, Cormorant_Garamond, Cinzel } from "next/font/google";
 import { APP } from "@/lib/config";
 import "./globals.css";
 
@@ -16,6 +16,14 @@ const serif = Cormorant_Garamond({
   display: "swap",
 });
 
+// Fuente display "grabada" (mayúsculas romanas) para títulos — presencia ceremonial.
+const display = Cinzel({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-display",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: {
     default: `${APP.nombre} — Gestión Masónica`,
@@ -29,7 +37,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es" className={`${sans.variable} ${serif.variable} h-full antialiased`}>
+    <html lang="es" className={`${sans.variable} ${serif.variable} ${display.variable} h-full antialiased`}>
       <body className="min-h-full">{children}</body>
     </html>
   );

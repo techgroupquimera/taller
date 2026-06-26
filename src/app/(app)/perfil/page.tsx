@@ -174,7 +174,7 @@ export default async function PerfilPage() {
     <>
       <PageHeader
         title="Mi perfil"
-        subtitle={`${ROL_LABEL[profile.rol]} · Resp∴ Log∴ Luz del Oriente N° 7`}
+        subtitle={`${ROL_LABEL[profile.rol]} · Supremo Consejo Masónico de Santa Cruz`}
       >
         <ContactoForm miembro={miembro} />
       </PageHeader>

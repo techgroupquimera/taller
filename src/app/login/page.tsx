@@ -55,7 +55,7 @@ export default async function LoginPage({
           <p className="mt-2 text-sm text-white/55">
             {DEMO_MODE
               ? "Modo demostración — ingrese sin palabra de paso."
-              : "Reservado a los HH∴ de la Resp∴ Log∴ Luz del Oriente N° 7."}
+              : "Reservado a los HH∴ del Supremo Consejo Masónico de Santa Cruz."}
           </p>
         </div>
 

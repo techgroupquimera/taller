@@ -11,9 +11,9 @@
 import type { EstadoRecordatorio } from "@/lib/types";
 
 export const FIRMA_TESORERIA =
-  "Tesorería · Resp∴ Log∴ Luz del Oriente N° 7";
+  "Tesorería · Supremo Consejo Masónico de Santa Cruz";
 export const FIRMA_SECRETARIA =
-  "Secretaría · Resp∴ Log∴ Luz del Oriente N° 7";
+  "Secretaría · Supremo Consejo Masónico de Santa Cruz";
 
 /** Variables admitidas en las plantillas (para ayudar al usuario en la UI). */
 export const VARIABLES_PLANTILLA = ["nombre", "monto", "fecha"] as const;

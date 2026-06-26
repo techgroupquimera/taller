@@ -55,7 +55,7 @@ export default async function BlogPage({
     <>
       <PageHeader
         title="Blog del Taller"
-        subtitle="Entradas y noticias de la Resp∴ Log∴ Luz del Oriente N° 7"
+        subtitle="Entradas y noticias del Supremo Consejo Masónico de Santa Cruz"
       >
         {escribir ? (
           <ButtonLink href="/blog/nueva" variant="gold">

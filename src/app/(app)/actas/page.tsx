@@ -63,7 +63,7 @@ export default async function ActasPage() {
     <>
       <PageHeader
         title="Actas"
-        subtitle="Planchas de trazado de las tenidas de la Resp∴ Log∴ Luz del Oriente N° 7"
+        subtitle="Actas de trazado de las tenidas del Supremo Consejo Masónico de Santa Cruz"
       >
         {puede && (
           <ButtonLink href="/actas/nueva" variant="gold">

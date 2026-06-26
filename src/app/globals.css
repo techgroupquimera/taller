@@ -2,8 +2,9 @@
 
 /*
   Taller — Sistema de gestión masónica (Oriente de Santa Cruz, Bolivia)
-  Design system: digno, sobrio, "templo". Azul medianoche + oro + pergamino.
-  Evita lo chillón: la masonería valora la discreción.
+  Design system: digno e IMPONENTE ("templo"), pero CLARO y accesible para HH∴
+  mayores. Azul medianoche + oro + pergamino. Texto grande, alto contraste,
+  áreas táctiles amplias. La masonería valora la discreción: nada chillón.
 */
 
 :root {
@@ -11,27 +12,38 @@
   --midnight: #0b1437;
   --midnight-700: #111c47;
   --midnight-600: #1a2a5e;
+  --midnight-500: #24356f;
   --gold: #c8a951;
+  --gold-strong: #b7902f;
   --gold-soft: #e3cf94;
   --parchment: #f5f1e6;
-  --ink: #1a1c23;
+  --ink: #15171e;
 
   /* Tokens semánticos */
-  --background: #f4f5f8;
+  --background: #f3f4f7;
   --surface: #ffffff;
-  --surface-2: #f8f7f2;
+  --surface-2: #f7f6f1;
   --foreground: var(--ink);
-  --muted: #6b7280;
-  --border: #e4e2da;
+  --muted: #51596b;          /* contraste ≥4.5:1 sobre blanco (antes #6b7280) */
+  --border: #dddad0;
   --primary: var(--midnight);
   --primary-foreground: #ffffff;
   --accent: var(--gold);
   --accent-foreground: #2a2208;
-  --success: #2f7d4f;
-  --warning: #b7791f;
-  --danger: #b42318;
-  --ring: #c8a95155;
-  --radius: 0.65rem;
+  --success: #1f7a45;
+  --warning: #9a6510;
+  --danger: #a81d14;
+  --ring: #c8a951;
+  --radius: 0.75rem;
+
+  /* Escala tipográfica base — accesible (≥18px) */
+  --base-font: 18px;
+  --leading: 1.6;
+}
+
+/* Toggle de accesibilidad: agranda toda la app un escalón. */
+html.texto-grande {
+  --base-font: 21px;
 }
 
 @theme inline {
@@ -46,14 +58,17 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-midnight: var(--midnight);
+  --color-midnight-500: var(--midnight-500);
   --color-midnight-600: var(--midnight-600);
   --color-midnight-700: var(--midnight-700);
   --color-gold: var(--gold);
+  --color-gold-strong: var(--gold-strong);
   --color-gold-soft: var(--gold-soft);
   --color-parchment: var(--parchment);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --font-display: var(--font-display), "Cinzel", Georgia, serif;
   --font-serif: var(--font-serif), Georgia, "Times New Roman", serif;
   --font-sans: var(--font-sans), system-ui, -apple-system, sans-serif;
 }
@@ -62,28 +77,71 @@
   border-color: var(--border);
 }
 
+html {
+  font-size: var(--base-font);
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
+  line-height: var(--leading);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 h1, h2, h3 {
-  font-family: var(--font-serif), Georgia, serif;
+  font-family: var(--font-display), Georgia, serif;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
 }
 
-/* Utilidades de marca */
+/* Foco accesible visible en toda la app (teclado y lectores). */
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ─────────────────────────── Utilidades de marca ─────────────────────────── */
+
 .bg-templo {
   background:
-    radial-gradient(1200px 600px at 50% -10%, var(--midnight-600), transparent 60%),
-    var(--midnight);
-}
-.text-gold { color: var(--gold); }
-.border-gold { border-color: var(--gold); }
-.card-elevated {
-  box-shadow: 0 1px 2px rgba(11, 20, 55, 0.06), 0 8px 24px -12px rgba(11, 20, 55, 0.12);
+    radial-gradient(900px 480px at 50% -12%, var(--midnight-500), transparent 62%),
+    linear-gradient(180deg, var(--midnight-700), var(--midnight) 55%, #080f2b);
 }
 
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: #d3d0c6; border-radius: 8px; }
+.text-gold { color: var(--gold); }
+.border-gold { border-color: var(--gold); }
+
+.card-elevated {
+  box-shadow: 0 1px 2px rgba(11, 20, 55, 0.06), 0 10px 30px -14px rgba(11, 20, 55, 0.18);
+}
+
+/* Regla dorada: divisor ceremonial bajo títulos. */
+.regla-oro {
+  height: 3px;
+  width: 3.5rem;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--gold), var(--gold-soft));
+}
+
+/* Filigrana sutil de fondo (emblema ⟁) para superficies imponentes. */
+.emblema-fondo {
+  position: relative;
+  overflow: hidden;
+}
+.emblema-fondo::after {
+  content: "";
+  position: absolute;
+  right: -40px;
+  top: -40px;
+  width: 220px;
+  height: 220px;
+  background-image: radial-gradient(circle at center, rgba(200, 169, 81, 0.10), transparent 60%);
+  pointer-events: none;
+}
+
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-thumb { background: #cfccc0; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #bdb9aa; }

@@ -194,7 +194,7 @@ export default async function DashboardPage({
     <>
       <PageHeader
         title="Tablero del Taller"
-        subtitle="Resp∴ Log∴ Luz del Oriente N° 7 · Oriente de Santa Cruz de la Sierra"
+        subtitle="Supremo Consejo Masónico de Santa Cruz · Oriente de Santa Cruz de la Sierra"
       >
         <PeriodoSelector periodos={periodos} value={periodo} />
         <ButtonLink href="/tenidas" variant="primary" size="sm">

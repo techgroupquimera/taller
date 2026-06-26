@@ -19,19 +19,20 @@ const buttonBase =
   "inline-flex items-center justify-center gap-2 rounded-[var(--radius)] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap";
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "bg-midnight text-white hover:bg-midnight-600 ring-gold/40",
+  primary: "bg-midnight text-white hover:bg-midnight-600 ring-gold/40 shadow-sm",
   secondary: "bg-surface-2 text-foreground border border-border hover:bg-border/40",
-  outline: "border border-midnight/30 text-midnight hover:bg-midnight/5",
+  outline: "border-2 border-midnight/40 text-midnight hover:bg-midnight/5",
   ghost: "text-foreground hover:bg-black/5",
-  danger: "bg-danger text-white hover:opacity-90",
-  gold: "bg-gold text-accent-foreground hover:bg-gold-soft font-semibold",
+  danger: "bg-danger text-white hover:opacity-90 shadow-sm",
+  gold: "bg-gold text-accent-foreground hover:bg-gold-soft font-semibold shadow-sm",
 };
 
+// Alturas con área táctil accesible (md/lg ≥44px) para HH∴ mayores.
 const buttonSizes: Record<ButtonSize, string> = {
-  sm: "h-8 px-3 text-sm",
-  md: "h-10 px-4 text-sm",
-  lg: "h-12 px-6 text-base",
-  icon: "h-10 w-10",
+  sm: "h-10 px-4 text-sm",
+  md: "h-11 px-5 text-base",
+  lg: "h-12 px-7 text-lg",
+  icon: "h-11 w-11",
 };
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -78,19 +79,19 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   );
 }
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex flex-col gap-1 p-5 pb-3", className)} {...props} />;
+  return <div className={cn("flex flex-col gap-1 p-6 pb-3", className)} {...props} />;
 }
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h3 className={cn("text-lg font-semibold text-midnight", className)} {...props} />;
+  return <h3 className={cn("font-display text-xl font-semibold text-midnight", className)} {...props} />;
 }
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn("text-sm text-muted", className)} {...props} />;
+  return <p className={cn("text-muted", className)} {...props} />;
 }
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("p-5 pt-0", className)} {...props} />;
+  return <div className={cn("p-6 pt-0", className)} {...props} />;
 }
 export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex items-center gap-2 p-5 pt-0", className)} {...props} />;
+  return <div className={cn("flex items-center gap-2 p-6 pt-0", className)} {...props} />;
 }
 
 /* ─────────────────────────────── Badge ─────────────────────────────── */
@@ -114,7 +115,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold",
         badgeTones[tone],
         className
       )}
@@ -128,34 +129,34 @@ export function Badge({
 export function Table({ className, ...props }: React.HTMLAttributes<HTMLTableElement>) {
   return (
     <div className="w-full overflow-x-auto">
-      <table className={cn("w-full border-collapse text-sm", className)} {...props} />
+      <table className={cn("w-full border-collapse text-base", className)} {...props} />
     </div>
   );
 }
 export function THead({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cn("text-left text-xs uppercase tracking-wide text-muted", className)} {...props} />;
+  return <thead className={cn("text-left text-sm uppercase tracking-wide text-muted", className)} {...props} />;
 }
 export function TBody(props: React.HTMLAttributes<HTMLTableSectionElement>) {
   return <tbody {...props} />;
 }
 export function TR({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
-  return <tr className={cn("border-b border-border last:border-0 hover:bg-surface-2/60", className)} {...props} />;
+  return <tr className={cn("border-b border-border last:border-0 even:bg-surface-2/50 hover:bg-gold/5", className)} {...props} />;
 }
 export function TH({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
-  return <th className={cn("px-3 py-2.5 font-medium", className)} {...props} />;
+  return <th className={cn("px-4 py-3.5 font-semibold", className)} {...props} />;
 }
 export function TD({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn("px-3 py-3 align-middle", className)} {...props} />;
+  return <td className={cn("px-4 py-3.5 align-middle", className)} {...props} />;
 }
 
 /* ─────────────────────────── Inputs / Forms ─────────────────────────── */
 
 export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) {
-  return <label className={cn("mb-1 block text-sm font-medium text-foreground", className)} {...props} />;
+  return <label className={cn("mb-1.5 block text-base font-semibold text-foreground", className)} {...props} />;
 }
 
 const fieldBase =
-  "w-full rounded-[var(--radius)] border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/40 disabled:opacity-50";
+  "w-full min-h-11 rounded-[var(--radius)] border border-border bg-surface px-3.5 py-2.5 text-base text-foreground placeholder:text-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 focus-visible:border-gold disabled:opacity-50";
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   function Input({ className, ...props }, ref) {
@@ -190,7 +191,7 @@ export function Field({
     <div className={cn("mb-4", className)}>
       {label ? <Label>{label}</Label> : null}
       {children}
-      {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
+      {hint ? <p className="mt-1.5 text-sm text-muted">{hint}</p> : null}
     </div>
   );
 }
@@ -244,12 +245,13 @@ export function PageHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-bold text-midnight">{title}</h1>
-        {subtitle ? <p className="mt-1 text-sm text-muted">{subtitle}</p> : null}
+        <h1 className="font-display text-3xl font-bold text-midnight">{title}</h1>
+        <div className="regla-oro mt-2.5" aria-hidden />
+        {subtitle ? <p className="mt-2 max-w-2xl text-base text-muted">{subtitle}</p> : null}
       </div>
-      {children ? <div className="flex items-center gap-2">{children}</div> : null}
+      {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}
     </div>
   );
 }
@@ -276,14 +278,18 @@ export function StatCard({
     gold: "text-accent-foreground",
   };
   return (
-    <Card className="p-5">
-      <div className="flex items-start justify-between">
+    <Card className="p-6">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm text-muted">{label}</p>
-          <p className={cn("mt-1 text-2xl font-bold", accent[tone])}>{value}</p>
-          {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
+          <p className="text-base font-medium text-muted">{label}</p>
+          <p className={cn("mt-1 font-display text-3xl font-bold", accent[tone])}>{value}</p>
+          {hint ? <p className="mt-1 text-sm text-muted">{hint}</p> : null}
         </div>
-        {icon ? <div className="text-gold">{icon}</div> : null}
+        {icon ? (
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-gold/30 bg-gold/10 text-gold-strong">
+            {icon}
+          </div>
+        ) : null}
       </div>
     </Card>
   );
@@ -301,11 +307,11 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-[var(--radius)] border border-dashed border-border bg-surface-2/40 p-10 text-center">
+    <div className="flex flex-col items-center justify-center rounded-[var(--radius)] border border-dashed border-border bg-surface-2/40 p-12 text-center">
       {icon ? <div className="mb-3 text-gold">{icon}</div> : null}
-      <p className="font-semibold text-midnight">{title}</p>
-      {description ? <p className="mt-1 max-w-md text-sm text-muted">{description}</p> : null}
-      {action ? <div className="mt-4">{action}</div> : null}
+      <p className="font-display text-xl font-semibold text-midnight">{title}</p>
+      {description ? <p className="mt-1.5 max-w-md text-base text-muted">{description}</p> : null}
+      {action ? <div className="mt-5">{action}</div> : null}
     </div>
   );
 }
@@ -350,16 +356,16 @@ export function Tabs({
   onChange: (v: string) => void;
 }) {
   return (
-    <div className="mb-4 flex gap-1 border-b border-border">
+    <div className="mb-5 flex flex-wrap gap-1 border-b border-border">
       {tabs.map((t) => (
         <button
           key={t.value}
           onClick={() => onChange(t.value)}
           className={cn(
-            "px-4 py-2 text-sm font-medium transition-colors",
+            "-mb-px px-5 py-3 text-base font-semibold transition-colors",
             value === t.value
-              ? "border-b-2 border-gold text-midnight"
-              : "text-muted hover:text-foreground"
+              ? "border-b-[3px] border-gold text-midnight"
+              : "border-b-[3px] border-transparent text-muted hover:text-foreground"
           )}
         >
           {t.label}
